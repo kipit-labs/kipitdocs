@@ -1,0 +1,122 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Tags, Trash2 } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@kipit-labs/kipitidy/button";
+import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
+import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { Loading } from "@kipit-labs/kipitidy/loading";
+import { Section } from "@kipit-labs/kipitidy/section";
+import { TagChip } from "@kipit-labs/kipitidy/tag-chips";
+import { PageBody } from "@kipit-labs/kipitidy/top-bar";
+
+import { TopBar } from "@/features/layout/TopBar";
+import { api, type TagRule } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+
+import { colorOf } from "./format";
+
+/** The rules that tag documents as they are read. */
+export function TagRules() {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const [text, setText] = useState("");
+  const [tag, setTag] = useState("");
+  const rules = useQuery({ queryKey: ["documents", "rules"], queryFn: api.tagRules });
+  const tags = useQuery({ queryKey: ["documents", "tags"], queryFn: api.tags }).data ?? [];
+  const add = useMutation({
+    mutationFn: () => api.addTagRule(text, tag),
+    onSuccess: () => {
+      setText("");
+      setTag("");
+      return client.invalidateQueries({ queryKey: ["documents", "rules"] });
+    },
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    add.mutate();
+  };
+  return (
+    <>
+      <TopBar crumbs={[{ label: t("nav.tagRules") }]} />
+      <PageBody>
+        <Section title={t("rules.new")} description={t("rules.hint")}>
+          <form onSubmit={submit} className="flex flex-wrap items-center gap-3">
+            <FloatingInput
+              label={t("rules.text")}
+              placeholder={t("rules.example")}
+              required
+              maxLength={100}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="min-w-56 flex-2"
+            />
+            <FloatingInput
+              label={t("rules.tag")}
+              required
+              maxLength={40}
+              list="known-tags"
+              value={tag}
+              onChange={(e) => setTag(e.target.value)}
+              className="min-w-40 flex-1"
+            />
+            <datalist id="known-tags">
+              {tags.map((o) => (
+                <option key={o.name} value={o.name} />
+              ))}
+            </datalist>
+            <Button type="submit" loading={add.isPending}>
+              {t("rules.add")}
+            </Button>
+          </form>
+        </Section>
+        {rules.isPending ? (
+          <Loading />
+        ) : rules.isError ? (
+          <p role="alert">{errorMessage(rules.error)}</p>
+        ) : rules.data.length === 0 ? (
+          <EmptyState icon={Tags} title={t("rules.empty")} />
+        ) : (
+          <ul className="divide-y rounded-xl border bg-card">
+            {rules.data.map((r) => (
+              <Rule key={r.id} rule={r} />
+            ))}
+          </ul>
+        )}
+      </PageBody>
+    </>
+  );
+}
+
+function Rule({ rule }: { rule: TagRule }) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const onSuccess = () => client.invalidateQueries({ queryKey: ["documents"] });
+  const apply = useMutation({ mutationFn: () => api.applyTagRule(rule.id), onSuccess });
+  const remove = useMutation({ mutationFn: () => api.deleteTagRule(rule.id), onSuccess });
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
+      <span className="min-w-0 wrap-anywhere">{t("rules.quoted", { text: rule.text })}</span>
+      <span aria-hidden className="text-muted-foreground">
+        →
+      </span>
+      <TagChip name={rule.tag} color={colorOf(rule.tag)} />
+      <span className="ml-auto flex items-center gap-2">
+        {rule.missing > 0 && (
+          <Button variant="outline" size="sm" loading={apply.isPending} onClick={() => apply.mutate()}>
+            {t("rules.apply", { count: rule.missing })}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("rules.delete", { text: rule.text })}
+          loading={remove.isPending}
+          onClick={() => remove.mutate()}
+        >
+          <Trash2 aria-hidden />
+        </Button>
+      </span>
+    </li>
+  );
+}

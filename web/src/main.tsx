@@ -1,0 +1,94 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { toast } from "sonner";
+import { noteStepUp } from "@kipit-labs/accounts";
+import { setPageTitle } from "@kipit-labs/kipitidy/page-title";
+import { Toaster } from "@kipit-labs/kipitidy/sonner";
+import { TooltipProvider } from "@kipit-labs/kipitidy/tooltip";
+import { listenForInstall } from "@kipit-labs/kipitidy/use-install";
+
+import "./index.css";
+import i18n from "./i18n";
+import { App } from "./App";
+import { ApiError } from "./lib/api";
+import { errorMessage } from "./lib/errors";
+import { AdminAudit, AdminInvites, AdminLayout, AdminMembers } from "./features/admin/Admin";
+import { Document } from "./features/documents/Document";
+import { Documents } from "./features/documents/Documents";
+import { TagRules } from "./features/documents/TagRules";
+import { Me } from "./features/me/Me";
+
+// A 401 anywhere means the session (or the sign-in waiting for its second step) is gone: re-check auth to show the
+// sign-in. An admin action asking for a fresh second factor turns the admin pages to asking for one.
+const onError = (err: Error) => {
+  if (err instanceof ApiError && err.status === 401) void queryClient.invalidateQueries({ queryKey: ["auth"] });
+  noteStepUp(queryClient, err);
+};
+declare module "@tanstack/react-query" {
+  interface Register {
+    // error: the toast title when the mutation fails. false when the caller shows the error itself.
+    mutationMeta: { error?: string | false };
+  }
+}
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({
+    onError: (err, _vars, _ctx, mutation) => {
+      onError(err);
+      const title = mutation.meta?.error;
+      if (title !== false) toast.error(title ?? i18n.t("errors.generic"), { description: errorMessage(err) });
+    },
+  }),
+  defaultOptions: {
+    queries: { retry: (n, err) => !(err instanceof ApiError && err.status < 500) && n < 2 },
+  },
+});
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <App />,
+    children: [
+      { index: true, element: <Documents key="" view="" /> },
+      { path: "to-sort", element: <Documents key="to-sort" view="to-sort" /> },
+      { path: "trash", element: <Documents key="trash" view="trash" /> },
+      { path: "tag-rules", element: <TagRules /> },
+      { path: "documents/:id", element: <Document /> },
+      { path: "settings", element: <Me /> },
+      {
+        path: "admin",
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <AdminMembers /> },
+          { path: "invites", element: <AdminInvites /> },
+          { path: "audit", element: <AdminAudit /> },
+        ],
+      },
+      { path: "*", element: <Navigate to="/" replace /> },
+    ],
+  },
+]);
+
+setPageTitle({ app: "kipitdocs" });
+
+listenForInstall(); // the browser's install prompt can come before the card mounts
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+          <Toaster position="top-center" />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  </StrictMode>,
+);
+
+// Keeps the app shell for opening with no signal (public/sw.js).
+if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
