@@ -8,16 +8,18 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
 - A document's date is a calendar date (`YYYY-MM-DD`); times (created, updated) are UTC.
 - Privacy: a document is its owner's alone. Every repository method that reads or writes one for a person takes the
   owner's id; anyone else's is `404 not_found`, admins included. Files and text never leave the server, but for the S3 bucket
-  its hoster sets.
+  its hoster sets, and the text an AI agent reads once the document's owner connected it.
 - Small is the point: about 30 MB of RAM at rest. No dependency for a few lines, Go or web.
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
   cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area; the
   accounts (sign-in, sessions, passkeys, second factors, invites, members, audit, the mailer, hashing and key sealing)
   come from `github.com/kipit-labs/kipitid/accounts`, mounted with `accountshttp`, and `usecase/users` holds only
   kipitdocs's own profile rules; `internal/infrastructure` the adapters (SQLite, files, OCR, kipitid's people sync);
-  `internal/delivery/http` the handlers. Wiring only in
+  `internal/delivery/http` the handlers, `internal/delivery/mcp` the AI agents' tools. Wiring only in
   `cmd/kipitdocs/main.go` (`wire()`). Handlers never touch SQL. depguard in `.golangci.yml` enforces it: never
   `//nolint` it, fix the dependency.
+- AI agents reach the app through `/mcp` alone (`internal/delivery/mcp`): thin tools over the use cases, for the person who
+  connected them. They only read: never a file, nor what is in the trash.
 - Interfaces only where the code meets the outside (database, password hashing, mail, clock), declared as ports in
   `domain`. A use case that needs another takes its `*Service`: no interface for code with one implementation inside
   the app.

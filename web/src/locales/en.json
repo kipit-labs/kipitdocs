@@ -2,6 +2,9 @@
   "common": {
     "retry": "Retry"
   },
+  "agents": {
+    "read": "See your documents, their text and tags. What it reads goes to the service it runs on"
+  },
   "nav": {
     "documents": "Documents",
     "main": "Main",
