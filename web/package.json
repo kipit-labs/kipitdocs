@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "pages": "vite build -c vite.pages.config.ts && vite build -c vite.pages.config.ts --ssr src/home/entry-server.tsx --outDir pages-ssr && node scripts/pages.mjs",
     "lint": "oxlint src e2e",
     "test": "vitest run"
   },

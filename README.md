@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://kipit-labs.github.io/kipitdocs/">Website</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#configuration">Configuration</a> ·
   <a href="#api">API</a>
@@ -177,6 +178,7 @@ internal/
   config/                  KIPITDOCS_* settings
   ids/                     ULIDs
 web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
+web/src/home/              the website, apart from the app
 ```
 
 ## API
@@ -208,7 +210,11 @@ answers `404 not_found`, to admins too. Errors are `{"error", "code", "params"}`
 `make test`, `make lint`, `make build` (binary in `bin/`), `make docker`. `make cover` runs every Go test with the race
 detector and fails under `COVERAGE_FLOOR`; `make test-ocr` those of the reading, with the image's programs. `make e2e`
 runs the UI tests (`web/e2e`) with Playwright in Docker: WebKit at iPhone size and desktop Chromium, on the real binary
-and a fresh database. Rules for contributors (and coding agents) are in [AGENTS.md](AGENTS.md).
+and a fresh database. Rules for contributors (and coding agents) are in
+[AGENTS.md](AGENTS.md).
+
+The [website](https://kipit-labs.github.io/kipitdocs/) is `web/src/home`: `pnpm pages` in `web` writes it to `web/pages`,
+and a merge to `main` publishes it.
 
 ## License
 

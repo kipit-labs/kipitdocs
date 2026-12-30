@@ -31,6 +31,7 @@
   "include": [
     "src",
     "vite.config.ts",
+    "vite.pages.config.ts",
     "e2e",
     "playwright.config.ts"
   ]

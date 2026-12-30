@@ -1,0 +1,212 @@
+import type { ReactNode } from "react";
+
+import type { Language } from "@/i18n";
+import { languageOptions } from "@/i18n/languages";
+
+import en from "./en.json";
+import fr from "./fr.json";
+import { Found, FromPhoto, Rules, ToSort } from "./visuals";
+
+export type Texts = typeof en;
+// Its own texts, not the app's catalogs: the app doesn't carry them. The type refuses a key one language misses.
+const texts: Record<Language, Texts> = { en, fr };
+
+const base = "/kipitdocs/";
+const site = `https://kipit-labs.github.io${base}`;
+const repo = "https://github.com/kipit-labs/kipitdocs";
+const pathOf = (lang: Language) => (lang === "en" ? "" : `${lang}/`);
+
+/** The website's page in a language, a whole document; css is its stylesheet's file. */
+export function HomePage({ lang, css }: { lang: Language; css: string }) {
+  const t = texts[lang];
+  return (
+    <html lang={lang}>
+      <head>
+        <meta charSet="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <title>{t.title}</title>
+        <meta name="description" content={t.description} />
+        <link rel="canonical" href={site + pathOf(lang)} />
+        {languageOptions.map(({ value }) => (
+          <link key={value} rel="alternate" hrefLang={value} href={site + pathOf(value)} />
+        ))}
+        <link rel="icon" href={`${base}icon.svg`} type="image/svg+xml" />
+        <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+        <meta name="theme-color" content="#4460f5" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#1a2250" media="(prefers-color-scheme: dark)" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="kipitdocs" />
+        <meta property="og:title" content={t.title} />
+        <meta property="og:description" content={t.description} />
+        <meta property="og:url" content={site + pathOf(lang)} />
+        <meta property="og:image" content={`${site}og.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="stylesheet" href={base + css} />
+      </head>
+      <body className="bg-page font-sans text-ink antialiased">
+        <Header t={t} lang={lang} />
+        <main>
+          <Hero t={t} />
+          <div className="pt-6 md:pt-10">
+            <Section title={t.read.title} aside={<FromPhoto t={t.read} />}>
+              <p>{t.read.text}</p>
+              <p>{t.read.yours}</p>
+            </Section>
+            <Section title={t.rules.title} aside={<Rules t={t.rules} />} flip>
+              <p>{t.rules.text}</p>
+              <p>{t.rules.before}</p>
+            </Section>
+            <Section title={t.sort.title} aside={<ToSort t={t.sort} />}>
+              <p>{t.sort.text}</p>
+              <p>{t.sort.nothing}</p>
+            </Section>
+          </div>
+          <Details t={t.details} />
+          <Closing t={t} />
+        </main>
+        <footer className={`${container} flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-soft`}>
+          <span className="flex items-center gap-2">
+            <Logo size={20} />
+            kipitdocs
+          </span>
+          <a href={repo} className="rounded py-1 underline underline-offset-4 hover:text-ink">
+            {t.github}
+          </a>
+        </footer>
+      </body>
+    </html>
+  );
+}
+
+const headline = "font-display font-bold tracking-[-0.035em] text-balance";
+const container = "mx-auto max-w-7xl px-4 sm:px-8";
+/** On the field, focus rings take its ink. */
+const onField = "bg-field text-on-field [&_:focus-visible]:outline-on-field";
+
+const Logo = ({ size }: { size: number }) => (
+  <img src={`${base}icon.svg`} alt="" width={size} height={size} className="rounded-md dark:ring-1 dark:ring-white/20" />
+);
+
+function Header({ t, lang }: { t: Texts; lang: Language }) {
+  return (
+    <header className={onField}>
+      <div className={`${container} flex items-center justify-between gap-3 py-4`}>
+        <a href={base + pathOf(lang)} className="flex items-center gap-2 rounded-md font-display text-lg font-bold tracking-tight">
+          <Logo size={28} />
+          <span className="max-[23rem]:sr-only">kipitdocs</span>
+        </a>
+        <nav aria-label={t.nav} className="flex items-center gap-1 text-sm font-medium">
+          {languageOptions.map(({ value, label, flag: Flag }) => (
+            <a
+              key={value}
+              href={base + pathOf(value)}
+              hrefLang={value}
+              lang={value}
+              aria-label={label}
+              title={label}
+              aria-current={lang === value ? "true" : undefined}
+              className="grid h-10 w-10 place-items-center rounded-full hover:bg-on-field/10 aria-[current]:bg-on-field/20"
+            >
+              <Flag className="h-3 w-4.5 rounded-[2px] shadow-[0_0_0_0.5px_rgb(0_0_0/0.3)]" />
+            </a>
+          ))}
+          <a href={repo} className="rounded-full px-3 py-2.5 whitespace-nowrap hover:bg-on-field/10">
+            {t.source}
+          </a>
+          {/* On phones the hero's button, just below, is enough. */}
+          <a href={`${repo}#quick-start`} className="rounded-full bg-action px-4 py-2.5 whitespace-nowrap text-on-action hover:opacity-90 max-sm:hidden">
+            {t.install}
+          </a>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Actions({ t }: { t: Texts }) {
+  return (
+    <div className="mt-8 flex flex-wrap items-center gap-2">
+      <a href={`${repo}#quick-start`} className="rounded-full bg-action px-6 py-3.5 font-semibold text-on-action hover:opacity-90">
+        {t.install}
+      </a>
+      <a href={repo} className="rounded-full px-5 py-3.5 font-semibold hover:bg-on-field/10">
+        {t.source}
+      </a>
+    </div>
+  );
+}
+
+/** The headline on the blue field, and the papers found hanging over its edge. */
+function Hero({ t }: { t: Texts }) {
+  return (
+    <section className="relative">
+      <div aria-hidden className="absolute inset-x-0 top-0 bottom-32 bg-field lg:bottom-16" />
+      <div className={`${container} relative grid gap-12 pt-10 text-on-field sm:pt-14 lg:grid-cols-12 lg:gap-8 lg:pt-12 [&_:focus-visible]:outline-on-field`}>
+        <div className="lg:col-span-7">
+          <h1 className={`${headline} max-w-[11ch] text-[clamp(2.75rem,6.6vw,6rem)] leading-[0.94]`}>{t.hero.title}</h1>
+          <p className="mt-6 max-w-[33rem] text-lg leading-relaxed text-pretty text-on-field-soft sm:text-xl">{t.hero.text}</p>
+          <Actions t={t} />
+        </div>
+        <div className="lg:col-span-5 lg:pt-6">
+          <Found t={t.search} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Section({ title, aside, flip, children }: { title: string; aside: ReactNode; flip?: boolean; children: ReactNode }) {
+  return (
+    <section className={`${container} grid items-center gap-10 py-14 md:py-20 lg:grid-cols-12`}>
+      <div className={flip ? "lg:order-2 lg:col-span-5 lg:col-start-8" : "lg:col-span-5"}>
+        <h2 className={`${headline} text-[clamp(2rem,3.8vw,3.25rem)] leading-none`}>{title}</h2>
+        <div className="mt-5 max-w-[36rem] space-y-4 text-lg leading-relaxed text-pretty text-soft">{children}</div>
+      </div>
+      <div className={flip ? "min-w-0 lg:order-1 lg:col-span-6" : "min-w-0 lg:col-span-6 lg:col-start-7"}>{aside}</div>
+    </section>
+  );
+}
+
+function Details({ t }: { t: Texts["details"] }) {
+  return (
+    <section className={`${container} py-14 md:py-20`}>
+      <h2 className={`${headline} text-[clamp(2rem,3.8vw,3.25rem)] leading-none`}>{t.title}</h2>
+      <dl className="mt-10 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
+        {t.list.map((d) => (
+          <div key={d.term} className="border-t border-line py-6">
+            <dt className="font-display text-xl font-semibold tracking-tight">{d.term}</dt>
+            <dd className="mt-2 leading-relaxed text-pretty text-soft">{d.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** The field again, with the icon's page. */
+function Closing({ t }: { t: Texts }) {
+  return (
+    <section className={`${onField} relative mt-10 overflow-hidden`}>
+      <svg
+        viewBox="4 10 11 12"
+        aria-hidden
+        className="absolute right-24 -bottom-16 h-full max-lg:hidden"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M10 11H6.7a1.2 1.2 0 0 0-1.2 1.2v7.1a1.2 1.2 0 0 0 1.2 1.2h5.4a1.2 1.2 0 0 0 1.2-1.2v-5zM10 11v3.3h3.3" />
+        <path d="M8 17.4h2.8" opacity={0.45} />
+      </svg>
+      <div className={`${container} relative py-20 md:py-28`}>
+        <h2 className={`${headline} max-w-[13ch] text-[clamp(2.5rem,5.6vw,5rem)] leading-[0.95]`}>{t.closing.title}</h2>
+        <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-on-field-soft">{t.closing.text}</p>
+        <Actions t={t} />
+      </div>
+    </section>
+  );
+}
