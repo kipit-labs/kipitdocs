@@ -3,6 +3,8 @@ package documents
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -61,13 +63,13 @@ func (s *Service) Add(ctx context.Context, owner, name string, r io.Reader) (dom
 	if err := s.repo.AddLooseFile(ctx, d.ID, s.clock.Now().Add(unsentAfter)); err != nil {
 		return domain.Document{}, err
 	}
-	f, err := s.files.Save(d.ID, r)
+	f, err := s.files.Save(ctx, d.ID, r)
 	if err != nil {
 		return domain.Document{}, err
 	}
 	d.Type, d.Size, d.Hash = f.Type, f.Size, f.Hash
 	if err := s.repo.AddDocument(ctx, owner, d); domain.IsKind(err, domain.ErrConflict) {
-		_ = s.files.Remove(d.ID) // else within the hour, by Sweep
+		_ = s.files.Remove(ctx, d.ID) // else within the hour, by Sweep
 		// In the trash, it is wanted again.
 		id, err := s.repo.RestoreFile(ctx, owner, f.Hash)
 		if domain.IsKind(err, domain.ErrNotFound) {
@@ -137,7 +139,7 @@ func (s *Service) Open(ctx context.Context, owner, id string) (domain.Document, 
 	if err != nil {
 		return d, nil, err
 	}
-	f, err := s.files.Open(id)
+	f, err := s.files.Open(ctx, id)
 	return d, f, err
 }
 
@@ -156,7 +158,7 @@ func (s *Service) OpenThumb(ctx context.Context, owner, id string) (io.ReadSeekC
 	if _, err := s.repo.GetDocument(ctx, owner, id); err != nil {
 		return nil, err
 	}
-	return s.files.OpenThumb(id)
+	return s.files.OpenThumb(ctx, id)
 }
 
 func (s *Service) Edit(ctx context.Context, owner, id string, e Edit) (domain.Document, error) {
@@ -249,12 +251,15 @@ func (s *Service) ReadWaiting(ctx context.Context, log *slog.Logger) error {
 		if ctx.Err() != nil { // stopping: it still waits, for the next start
 			return ctx.Err()
 		}
+		if errors.Is(err, errNoFile) { // the bucket is down, say: it still waits, for the next minute
+			return err
+		}
 		if err != nil {
 			log.Warn("reading a document", "id", d.ID, "err", err)
 			status = domain.Failed
 		}
 		if reading.Thumb != nil {
-			if err := s.files.SaveThumb(d.ID, reading.Thumb); err != nil {
+			if err := s.files.SaveThumb(ctx, d.ID, reading.Thumb); err != nil {
 				log.Warn("keeping a thumbnail", "id", d.ID, "err", err)
 				reading.Thumb = nil
 			}
@@ -265,7 +270,7 @@ func (s *Service) ReadWaiting(ctx context.Context, log *slog.Logger) error {
 		}
 		err = s.repo.SaveReading(ctx, d.ID, status, reading, found)
 		if domain.IsKind(err, domain.ErrNotFound) { // deleted meanwhile: its file may be gone before its thumbnail came
-			err = s.files.Remove(d.ID)
+			err = s.files.Remove(ctx, d.ID)
 		}
 		if err != nil {
 			return err
@@ -273,10 +278,20 @@ func (s *Service) ReadWaiting(ctx context.Context, log *slog.Logger) error {
 	}
 }
 
+// errNoFile is a file that can't be had for now, whatever is in it.
+var errNoFile = errors.New("the document's file can't be had")
+
 func (s *Service) read(ctx context.Context, d domain.Document) (domain.Reading, error) {
 	ctx, cancel := context.WithTimeout(ctx, readTime)
 	defer cancel()
-	return s.reader.Read(ctx, s.files.Path(d.ID), d.Type)
+	path, done, err := s.files.Local(ctx, d.ID)
+	if domain.IsKind(err, domain.ErrNotFound) {
+		return domain.Reading{}, err
+	} else if err != nil {
+		return domain.Reading{}, fmt.Errorf("%w: %w", errNoFile, err)
+	}
+	defer done()
+	return s.reader.Read(ctx, path, d.Type)
 }
 
 // Sweep empties the trash of what stayed its time, and removes the files no document has any more, or none came to have.
@@ -290,7 +305,7 @@ func (s *Service) Sweep(ctx context.Context) error {
 			return err
 		}
 		for _, id := range ids {
-			if err := s.files.Remove(id); err != nil {
+			if err := s.files.Remove(ctx, id); err != nil {
 				return err
 			}
 		}

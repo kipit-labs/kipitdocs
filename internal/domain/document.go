@@ -123,7 +123,8 @@ type DocumentRepository interface {
 
 	// NextToRead is the oldest document waiting, whoever's; ErrNotFound for none.
 	NextToRead(ctx context.Context) (Document, error)
-	// SaveReading keeps what was read in document id and applies its owner's tag rules. ErrNotFound once it is deleted.
+	// SaveReading keeps what was read in document id and applies its owner's tag rules; Failed, what was read before stays.
+	// ErrNotFound once it is deleted.
 	SaveReading(ctx context.Context, id string, status Status, r Reading, found Found) error
 	// ReadAgain makes the document wait to be read.
 	ReadAgain(ctx context.Context, owner, id string) error
@@ -146,16 +147,17 @@ type File struct {
 // FileStore keeps the documents' files, as they came.
 type FileStore interface {
 	// Save keeps the file r streams: ErrInvalidFile or ErrFileTooBig when it can't be a document.
-	Save(id string, r io.Reader) (File, error)
+	Save(ctx context.Context, id string, r io.Reader) (File, error)
 	// Open is ErrNotFound without the file.
-	Open(id string) (io.ReadSeekCloser, error)
+	Open(ctx context.Context, id string) (io.ReadSeekCloser, error)
 	// SaveThumb keeps the thumbnail of file id, in place of the one it has; OpenThumb is ErrNotFound without one.
-	SaveThumb(id string, jpeg []byte) error
-	OpenThumb(id string) (io.ReadSeekCloser, error)
+	SaveThumb(ctx context.Context, id string, jpeg []byte) error
+	OpenThumb(ctx context.Context, id string) (io.ReadSeekCloser, error)
 	// Remove removes the file and its thumbnail.
-	Remove(id string) error
-	// Path is where the file is, for the programs that read it.
-	Path(id string) string
+	Remove(ctx context.Context, id string) error
+	// Local is a path to the file on the disk, for the programs that read it, until done is called; ErrNotFound without the
+	// file.
+	Local(ctx context.Context, id string) (path string, done func(), err error)
 }
 
 // Reading is the text read in a file.

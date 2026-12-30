@@ -96,6 +96,9 @@ Environment variables, all optional:
 |---|---|---|
 | `KIPITDOCS_ADDR` | `:8080` | Listen address for the app and API. |
 | `KIPITDOCS_DATA_DIR` | `/data` | Holds `kipitdocs.db` and `files/`, the documents as they came. Local disk only, never NFS/SMB. [Back up](#backups) both. |
+| `KIPITDOCS_S3_ENDPOINT` | none | An S3-compatible server (Garage, RustFS, MinIO, R2, AWS…), e.g. `http://garage:3900`: new documents' files are then kept there, not in the data directory. See [Files in S3](#files-in-s3). |
+| `KIPITDOCS_S3_BUCKET`, `KIPITDOCS_S3_REGION` | `kipitdocs`, `us-east-1` | The bucket, which kipitdocs doesn't create: keep it private. The region must be the server's own (`garage` for a default Garage). |
+| `KIPITDOCS_S3_ACCESS_KEY_ID`, `KIPITDOCS_S3_SECRET_ACCESS_KEY` | none | Required with an endpoint; they need to put, get and delete objects under `files/`, nothing else. |
 | `KIPITDOCS_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `KIPITDOCS_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links. Passkeys are bound to its host name: they need HTTPS (or localhost). |
 | `KIPITDOCS_COOKIE_SECURE` | `true` with an `https://` app URL | Secure `__Host-` session cookie and HSTS. Set `false` only to test over plain HTTP. |
@@ -113,6 +116,20 @@ Environment variables, all optional:
 | `KIPITDOCS_OIDC_ISSUER` | none | An OpenID Connect provider to sign in at, e.g. kipitid's `https://id.example.com`. |
 | `KIPITDOCS_OIDC_CLIENT_ID`, `KIPITDOCS_OIDC_CLIENT_SECRET` | none | kipitdocs's client at the provider. Register `<APP_URL>/api/auth/oidc/callback` as its redirect URI, `<APP_URL>/` as its post-logout one and, at kipitid, `<APP_URL>/api/kipitid/poke` as its poke URL. |
 | `KIPITDOCS_LOCAL_LOGIN` | `true` | `false` makes the provider the only way in. Needs an issuer. |
+
+### Files in S3
+
+With `KIPITDOCS_S3_ENDPOINT` set, a document's file and its thumbnail go to the bucket. The database stays in the data
+directory, with the titles, the tags and the text read. Browsers never reach the bucket: kipitdocs checks whose a
+document is and passes it on. Files are not encrypted by kipitdocs, so whoever can read the bucket can read them.
+
+Each file is checked in the data directory, then moved to the bucket, and copied back there for as long as it is read.
+While the bucket can't be reached, adding or opening a document fails, search still works, and those waiting to be read
+wait.
+
+Turned on later, the files already in the data directory stay there and still show. Turned off again, those in the
+bucket no longer open, nor are they removed with their documents; copied from `files/` in the bucket to `files/` in the
+data directory, they open again.
 
 **Accounts** (sign-in, invites, passkeys, authenticator apps, sessions, members) are kipitid's shared accounts module,
 as in every kipit app. Connected to kipitid, a person's name, language, bans, sign-outs and deletion come from it;
@@ -156,7 +173,8 @@ until an admin lifts it here too.
 
 Everything is in `KIPITDOCS_DATA_DIR`: the database, `kipitdocs.db`, and `files/`, which no copy of the database holds.
 Back up both, the database first (`sqlite3 kipitdocs.db "VACUUM INTO 'copy.db'"` while it runs), then `files/`: its files
-never change, so new ones are enough.
+never change, so new ones are enough. With S3, the bucket is what to back up
+beside the database, and `files/` only if it holds some from before.
 
 ## Architecture
 
@@ -171,7 +189,7 @@ internal/
   usecase/users/           kipitdocs's own profile rules
   infrastructure/
     sqlite/                bun models, repositories, full-text search, goose migrations
-    files/                 the documents and their thumbnails on disk
+    files/                 the documents and their thumbnails, on disk or in S3
     ocr/                   Tesseract and poppler, a page at a time
     kipitid/               kipitid's world for the accounts module
   delivery/http/           handlers, the accounts module's routes (accountshttp), kipitid sign-in, security headers

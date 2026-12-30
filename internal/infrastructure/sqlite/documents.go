@@ -174,8 +174,13 @@ func (s *Store) NextToRead(ctx context.Context) (domain.Document, error) {
 func (s *Store) SaveReading(ctx context.Context, id string, status domain.Status, r domain.Reading, found domain.Found) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		var owner string
-		if err := tx.NewUpdate().Model((*documentRow)(nil)).
-			Set("status = ?, text = ?, pages = ?, thumb = ?", status, r.Text, r.Pages, r.Thumb != nil).
+		q := tx.NewUpdate().Model((*documentRow)(nil)).Set("status = ?", status)
+		if status == domain.Failed { // what was read before stays: its file may be gone
+			q = q.Set("thumb = MAX(thumb, ?)", r.Thumb != nil)
+		} else {
+			q = q.Set("text = ?, pages = ?, thumb = ?", r.Text, r.Pages, r.Thumb != nil)
+		}
+		if err := q.
 			Set("title = CASE WHEN title = ? THEN ? ELSE title END", found.Was, found.Title).
 			Set("date = CASE WHEN date = '' THEN ? ELSE date END", found.Date).
 			Where("id = ?", id).Returning("owner_id").Scan(ctx, &owner); err != nil {

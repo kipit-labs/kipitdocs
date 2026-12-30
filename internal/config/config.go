@@ -49,9 +49,14 @@ type Config struct {
 	AdminMFAOptional bool
 	// AuditRetention is how long the audit log is kept (KIPITDOCS_AUDIT_RETENTION_DAYS); accounts.KeepAudit for ever.
 	AuditRetention time.Duration
+	// S3 is the bucket the documents' files go to; nil keeps them in FilesPath.
+	S3 *S3
 	// Version is the running build (set by main, not the environment).
 	Version string
 }
+
+// S3 is an S3-compatible bucket (KIPITDOCS_S3_*).
+type S3 struct{ Endpoint, Bucket, AccessKeyID, SecretAccessKey, Region string }
 
 func Load() (Config, error) {
 	addr := env("KIPITDOCS_ADDR", ":8080")
@@ -101,6 +106,13 @@ func Load() (Config, error) {
 	if c.LocalLoginOff && c.OIDCIssuer == "" {
 		return c, errors.New("KIPITDOCS_LOCAL_LOGIN=false needs KIPITDOCS_OIDC_ISSUER: no one could sign in")
 	}
+	if endpoint := strings.TrimRight(env("KIPITDOCS_S3_ENDPOINT", ""), "/"); endpoint != "" {
+		c.S3 = &S3{Endpoint: endpoint, Bucket: env("KIPITDOCS_S3_BUCKET", "kipitdocs"), AccessKeyID: env("KIPITDOCS_S3_ACCESS_KEY_ID", ""),
+			SecretAccessKey: env("KIPITDOCS_S3_SECRET_ACCESS_KEY", ""), Region: env("KIPITDOCS_S3_REGION", "us-east-1")}
+		if c.S3.AccessKeyID == "" || c.S3.SecretAccessKey == "" {
+			return c, errors.New("KIPITDOCS_S3_ENDPOINT needs KIPITDOCS_S3_ACCESS_KEY_ID and KIPITDOCS_S3_SECRET_ACCESS_KEY")
+		}
+	}
 	return c, nil
 }
 
@@ -108,7 +120,7 @@ func (c Config) DBPath() string {
 	return filepath.Join(c.DataDir, "kipitdocs.db")
 }
 
-// FilesPath is the directory of the documents' files.
+// FilesPath is the directory of the documents' files; with S3, of those kept before it.
 func (c Config) FilesPath() string {
 	return filepath.Join(c.DataDir, "files")
 }
