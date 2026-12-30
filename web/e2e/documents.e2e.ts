@@ -61,7 +61,13 @@ test("a photographed letter is read, found, sorted and deleted", async ({ page, 
   await page.goBack();
   await expect(search).toHaveValue("demenagement");
   await search.fill("");
-  await page.getByRole("combobox", { name: "Tag", exact: true }).click();
+  // The tag and the view are side by side, the tag whole.
+  const byTag = page.getByRole("combobox", { name: "Tag", exact: true });
+  const [tagBox, viewBox] = [(await byTag.boundingBox())!, (await views.boundingBox())!];
+  expect(viewBox.y).toBeLessThan(tagBox.y + tagBox.height);
+  expect(viewBox.x).toBeGreaterThan(tagBox.x);
+  expect(tagBox.width).toBeGreaterThan(150);
+  await byTag.click();
   await page.getByRole("option", { name: "Home (1)" }).click();
   await link(page, /^Water bill/).click();
   await page.getByRole("button", { name: "Delete" }).click();
