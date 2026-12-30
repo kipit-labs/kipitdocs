@@ -237,6 +237,12 @@ function Details({ doc }: { doc: Doc }) {
       if (client.isMutating({ mutationKey: key }) === 1) void client.invalidateQueries({ queryKey: ["documents"] });
     },
   });
+  const changeTags = (change: (tags: string[]) => string[]) => {
+    // The cache has the last change before the page shows it.
+    const now = client.getQueryData<Doc>(key)?.tags ?? doc.tags;
+    const next = change(now);
+    if (next !== now) save.mutate({ tags: next });
+  };
   const saveTitle = () => {
     const typed = title?.trim();
     if (typed && typed !== doc.title) save.mutate({ title: typed });
@@ -266,7 +272,7 @@ function Details({ doc }: { doc: Doc }) {
           locale={i18n.language === "fr" ? fr : enGB}
           onChange={(date) => save.mutate({ date })}
         />
-        <TagField tags={doc.tags} known={tags.map((o) => o.name)} onChange={(tags) => save.mutate({ tags })} />
+        <TagField tags={doc.tags} known={tags.map((o) => o.name)} onChange={changeTags} />
       </div>
     </Section>
   );
