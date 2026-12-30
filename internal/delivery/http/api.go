@@ -31,6 +31,8 @@ type Services struct {
 	Accounts  *accounts.Service[domain.User]
 	Users     *users.Service
 	Documents *documents.Service
+	// MCP serves AI agents their tools, once the accounts module let them in.
+	MCP http.Handler
 	// PasskeysOff is whether Accounts has no passkeys (the app URL isn't at a domain name): their routes aren't served.
 	PasskeysOff bool
 	// Poke is kipitid's poke, when connected to it: nil otherwise.

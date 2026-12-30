@@ -24,7 +24,8 @@ func (s *Store) Left(ctx context.Context) (bool, error) {
 }
 
 // Leave takes the app off kipitid, as accounts.Kipitid says. Friendships and blocks stay as they are; the pictures,
-// which kipitid serves, and the avatar ids, its subjects, go.
+// which kipitid serves, and the avatar ids, its subjects, go. The AI agents of those kipitid signed in are disconnected, as
+// they are signed out.
 func (s *Store) Leave(ctx context.Context, issuer, adminID string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// Written first: the transaction holds the database's write lock from here, so a server still running can't write
@@ -62,6 +63,7 @@ func (s *Store) Leave(ctx context.Context, issuer, adminID string) error {
 		for _, q := range []*bun.RawQuery{
 			tx.NewRaw("DELETE FROM settings WHERE key = ?", cursorSetting),
 			tx.NewRaw("DELETE FROM sessions WHERE user_id IN "+theirs, issuer),
+			tx.NewRaw("DELETE FROM agents WHERE user_id IN "+theirs, issuer),
 			tx.NewRaw("DELETE FROM password_resets WHERE user_id IN "+theirs, issuer),
 			tx.NewRaw("UPDATE users SET link_owed = 0 WHERE id IN "+theirs, issuer),
 			tx.NewRaw("UPDATE users SET picture = '', avatar_id = '' WHERE picture != '' OR avatar_id != ''"),

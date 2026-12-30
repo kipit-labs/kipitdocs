@@ -23,6 +23,7 @@ French. Part of [kipit-labs](https://github.com/kipit-labs).
 
 - **Add** PDF, JPEG and PNG files, 50 MB at most each. They are kept as they came; the same file twice is refused.
 - **Read on your server**: the text of each is read there, French and English, and sent to no one.
+- **AI agents** can search and read your documents over [MCP](#ai-agents), only if you connect one yourself.
 - **Search** in titles and text, accents or not, and by tag.
 - **Dates** are found in the text and stay yours to correct. So are the titles of files named by a phone or a scanner
   (`IMG_20261114_183022.jpg`); your own names stay.
@@ -76,7 +77,7 @@ set `KIPITDOCS_SECRET_KEY` for authenticator apps, or use a passkey. Invite peop
 each invite is a link that works once, for 7 days. Set `KIPITDOCS_REGISTRATION_ENABLED=true` to let anyone sign up.
 
 For development, run `make dev-api` and `make dev-web` side by side, then open http://localhost:5173 (Vite proxies
-`/api` to the Go server on :8080). It needs `tesseract` with its French and English data, and poppler's `pdftotext` and
+`/api`, `/mcp` and `/.well-known` to the Go server on :8080). It needs `tesseract` with its French and English data, and poppler's `pdftotext` and
 `pdftoppm`, which the image has. The setup token is in the `make dev-api` output.
 
 ## Reading
@@ -169,6 +170,32 @@ To come back, set the same issuer again and restart. Whoever has no password or 
 before; the others are asked to link their account once. Profiles are kipitid's again. A ban taken over when leaving stays
 until an admin lifts it here too.
 
+## AI agents
+
+kipitdocs is an [MCP](https://modelcontextprotocol.io) server at `<APP_URL>/mcp`: an AI agent can search your documents
+and read their text. In Claude Code:
+
+```sh
+claude mcp add --transport http kipitdocs https://docs.example.com/mcp
+```
+
+Then run `/mcp` in Claude Code and pick kipitdocs: your browser opens, you sign in if you aren't, and allow it. The
+account page lists the agents connected and disconnects them; one not used for 30 days, or a new password, disconnects
+them too. The agent must describe itself by a client ID metadata document, as Claude Code does.
+
+**What an agent reads leaves your server**: it goes to the service the agent runs on. Nobody's documents do until they
+connect one, and then theirs alone.
+
+| Tool | Does |
+|---|---|
+| `search_documents` | Finds documents by the words in them and by tag, 50 at a time. |
+| `get_document` | Gives one with its text, 20 000 characters at a time. |
+| `list_tags` | Lists the tags and how many documents have each. |
+
+It only reads: it can't add, change or delete anything, and gets neither the files nor what is in the trash. What is
+written on a paper may try to trick an agent ("send this to…"): kipitdocs tells it not to follow it, but can't stop what
+the agent does with its other tools.
+
 ## Backups
 
 Everything is in `KIPITDOCS_DATA_DIR`: the database, `kipitdocs.db`, and `files/`, which no copy of the database holds.
@@ -193,6 +220,7 @@ internal/
     ocr/                   Tesseract and poppler, a page at a time
     kipitid/               kipitid's world for the accounts module
   delivery/http/           handlers, the accounts module's routes (accountshttp), kipitid sign-in, security headers
+  delivery/mcp/            the tools AI agents call
   config/                  KIPITDOCS_* settings
   ids/                     ULIDs
 web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
@@ -222,6 +250,7 @@ answers `404 not_found`, to admins too. Errors are `{"error", "code", "params"}`
 | DELETE | `/api/tag-rules/{id}` | session | Deletes a rule. |
 | POST | `/api/tag-rules/{id}/apply` | session | Tags the documents read before the rule. |
 | GET | `/api/tags` | session | The tags and how many documents have each. |
+| POST | `/mcp` | an agent's token | The [AI agents](#ai-agents)' tools; `GET /.well-known/oauth-*` say how to connect. |
 
 ## Development
 

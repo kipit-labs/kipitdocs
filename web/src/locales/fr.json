@@ -2,6 +2,9 @@
   "common": {
     "retry": "Réessayer"
   },
+  "agents": {
+    "read": "Voir vos documents, leur texte et leurs étiquettes. Ce qu'il lit part vers le service qui le fait tourner"
+  },
   "nav": {
     "documents": "Documents",
     "main": "Principal",

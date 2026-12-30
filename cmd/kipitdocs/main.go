@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kipit-labs/kipitid/accounts"
+	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	"github.com/kipit-labs/kipitid/accounts/passkeys"
 	"github.com/kipit-labs/kipitid/accounts/security"
 	"github.com/kipit-labs/kipitid/accounts/smtp"
@@ -23,6 +24,7 @@ import (
 
 	"github.com/kipit-labs/kipitdocs/internal/config"
 	httpdelivery "github.com/kipit-labs/kipitdocs/internal/delivery/http"
+	"github.com/kipit-labs/kipitdocs/internal/delivery/mcp"
 	"github.com/kipit-labs/kipitdocs/internal/domain"
 	"github.com/kipit-labs/kipitdocs/internal/ids"
 	"github.com/kipit-labs/kipitdocs/internal/infrastructure/files"
@@ -202,6 +204,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 	opts.SetupToken, opts.SetupTokenName, opts.Registration = cfg.SetupToken, "KIPITDOCS_SETUP_TOKEN", cfg.RegistrationEnabled
 	opts.LocalOff, opts.KeyName = cfg.LocalLoginOff, "KIPITDOCS_SECRET_KEY"
 	opts.AdminMFAOptional = cfg.AdminMFAOptional
+	opts.Agents, opts.AgentScopes, opts.AgentDocument = st, mcp.Scopes, accountshttp.AgentDocument(cfg.AppURL)
 	if v, err := passkeys.New(cfg.AppURL, "kipitdocs"); err != nil {
 		log.Info("passkeys off", "err", err)
 	} else {
@@ -252,7 +255,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 	}
 	docs := documents.NewService(st, store, reader, domain.SystemClock{})
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
-		Documents: docs}
+		Documents: docs, MCP: mcp.Handler(docs, cfg.Version, log)}
 	go docs.Run(ctx, log)
 	app := wired{wait: acc.Wait, sweep: docs.Sweep, read: func(ctx context.Context) error { return docs.ReadWaiting(ctx, log) }}
 	if puller != nil {
@@ -277,6 +280,9 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
 	api := httpdelivery.New(services, cfg, log)
 	mux.Handle("/api/", api)
+	for _, p := range accountshttp.AgentPaths {
+		mux.Handle(p, api)
+	}
 	mux.Handle("/", web.Handler())
 	app.handler = httpdelivery.RealIP(cfg.RealIPHeader, cfg.TrustedProxies)(httpdelivery.SecureHeaders(mux, cfg.CookieSecure))
 	return app, nil

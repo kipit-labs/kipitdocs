@@ -21,6 +21,8 @@ const (
 	public access = iota
 	member        // any signed-in user
 	admin
+	// agent is MCP: for an agent's token alone, a session is no way in.
+	agent
 )
 
 // routeAccess is every API route and who may call it: kipitdocs's own, and the accounts module's as accountshttp
@@ -30,6 +32,8 @@ var routeAccess = func() map[string]access {
 	for _, route := range accountsRoutes() {
 		_, path := split(route)
 		switch {
+		case route == accounts.MCPPath:
+			m[route] = agent
 		case accountshttp.Public(route):
 			m[route] = public
 		case strings.HasPrefix(path, "/api/admin/"):
@@ -47,7 +51,7 @@ var routeAccess = func() map[string]access {
 // accountsRoutes are the accounts module's routes as kipitdocs mounts them connected to a provider: no outside
 // providers, its home provider's link step.
 func accountsRoutes() []string {
-	return accountshttp.Options[domain.User]{ProvidersOff: true, Home: noHome{},
+	return accountshttp.Options[domain.User]{ProvidersOff: true, Home: noHome{}, Agents: http.NotFoundHandler(),
 		UpdateMe: func(context.Context, domain.User, func(any) error) (domain.User, error) { return domain.User{}, nil }}.Routes()
 }
 
@@ -125,6 +129,9 @@ func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
 			r = mem.do(method, path(pattern), "{}", nil)
 			if refused := r.status == http.StatusForbidden && r.code() == "admin_only"; refused != (who == admin) {
 				t.Errorf("member: %d %s", r.status, r)
+			}
+			if signedOut := r.status == http.StatusUnauthorized && r.code() == "signed_out"; who != public && signedOut != (who == agent) {
+				t.Errorf("member signed out: %d %s", r.status, r)
 			}
 		})
 	}
