@@ -6,13 +6,22 @@ import { TagChip } from "@kipit-labs/kipitidy/tag-chips";
 
 import { colorOf } from "./format";
 
-/** A document's tags as chips, with a field that suggests the known ones and takes new ones. */
-export function TagField({ tags, known, onChange }: { tags: string[]; known: string[]; onChange: (tags: string[]) => void }) {
+/** A document's tags as chips, with a field that suggests the known ones and takes new ones. onChange takes what to do to
+ * the tags, not the new ones: those shown may be a change behind. */
+export function TagField({
+  tags,
+  known,
+  onChange,
+}: {
+  tags: string[];
+  known: string[];
+  onChange: (change: (tags: string[]) => string[]) => void;
+}) {
   const { t } = useTranslation();
   const [round, setRound] = useState(0);
   const add = (tag: string) => {
     const name = tag.trim();
-    if (name && !tags.some((o) => o.toLowerCase() === name.toLowerCase())) onChange([...tags, name]);
+    if (name) onChange((now) => (now.some((o) => o.toLowerCase() === name.toLowerCase()) ? now : [...now, name]));
   };
   return (
     <div role="group" aria-label={t("documents.tags")} className="rounded-xl border px-4 pt-2 pb-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
@@ -25,7 +34,7 @@ export function TagField({ tags, known, onChange }: { tags: string[]; known: str
             <button
               type="button"
               aria-label={t("documents.removeTag", { tag })}
-              onClick={() => onChange(tags.filter((o) => o !== tag))}
+              onClick={() => onChange((now) => now.filter((o) => o !== tag))}
               className="-my-1 -mr-1.5 rounded-sm p-1.5 opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="size-3" aria-hidden />
@@ -49,7 +58,7 @@ export function TagField({ tags, known, onChange }: { tags: string[]; known: str
             options={known.filter((o) => !tags.includes(o)).map((o) => ({ value: o, label: o }))}
             create={(name) => t("documents.createTag", { name })}
             onPick={add}
-            onBackspace={() => tags.length > 0 && onChange(tags.slice(0, -1))}
+            onBackspace={() => tags.length > 0 && onChange((now) => now.slice(0, -1))}
           />
         </div>
       </div>

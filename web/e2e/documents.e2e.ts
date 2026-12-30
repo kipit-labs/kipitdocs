@@ -111,3 +111,29 @@ test("documents are titled, tagged by rules and sorted", async ({ page, account:
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Nothing to sort")).toBeVisible();
 });
+
+// Each change starts from the last one, shown yet or not: the page is drawn again a moment after a tag is added.
+test("tags added faster than the page shows them are all kept", async ({ page, account: _ }) => {
+  await expect(home(page)).toBeVisible();
+  await add(page, "letter.jpg");
+  await link(page, /^letter/).click();
+  await page.getByRole("combobox", { name: "Add a tag" }).evaluate(async (el: HTMLInputElement) => {
+    const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!;
+    // Lets React and the promises go on, but no timer: what draws the new tag waits for one.
+    const soon = async () => {
+      for (let i = 0; i < 100; i++) await Promise.resolve();
+    };
+    for (const tag of ["Paid", "Home", "paid"]) {
+      value.set!.call(el, tag);
+      el.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      await soon();
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await soon();
+    }
+  });
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Remove Paid" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Home" })).toBeVisible();
+});
