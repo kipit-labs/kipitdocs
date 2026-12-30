@@ -1,4 +1,5 @@
 import type { Account, AuthState as AccountsState } from "@kipit-labs/accounts";
+import type { AppTheme } from "@kipit-labs/kipitidy/app-theme";
 
 export { isAdmin } from "@kipit-labs/accounts";
 
@@ -43,7 +44,7 @@ export type User = Account & { picture?: string; avatarId?: string };
 
 /** The accounts module's state; oidc is the provider's issuer, when there is one, account its account page when it is
  * kipitid. */
-export type AuthState = AccountsState<User> & { oidc?: string; account?: string };
+export type AuthState = AccountsState<User> & { oidc?: string; account?: string; /** The look kipitid's admin has the app take, unset for its own. */ theme?: AppTheme };
 
 /** Where a person's picture is, kipitid's served by the API; undefined without one, for the generated avatar. */
 export const pictureOf = (p: { id: string; picture?: string }) =>

@@ -268,6 +268,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 		}
 		services.Poke = puller.Poke
 		services.Picture = puller.Picture
+		services.Theme = puller.Theme
 		services.Kipitid = true
 		go func() {
 			if err := app.sync(ctx); err != nil && ctx.Err() == nil {
