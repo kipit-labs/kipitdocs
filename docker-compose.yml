@@ -1,0 +1,16 @@
+# Local run of the release image: docker compose up --build, then open
+# http://localhost:8080 and take the setup token from `docker compose logs`.
+services:
+  kipitdocs:
+    build: .
+    image: ghcr.io/kipit-labs/kipitdocs:dev
+    ports:
+      - "8080:8080"
+    environment:
+      KIPITDOCS_APP_URL: http://localhost:8080
+    volumes:
+      - kipitdocs-data:/data
+    restart: unless-stopped
+
+volumes:
+  kipitdocs-data:
