@@ -155,6 +155,9 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, log *slog
 	if !ok {
 		return disconnected()
 	}
+	if err := people.FillAvatarIDs(ctx); err != nil {
+		return nil, err
+	}
 	puller := c.Puller(people, sqlite.SyncedFriendships{Store: st})
 	puller.Log = log
 	log.Info("connected to kipitid: its bans, sign-outs, deletions, friendships, blocks and pictures reach kipitdocs")

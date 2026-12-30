@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kipit-labs/kipitid/accounts"
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
@@ -112,6 +113,38 @@ func TestJourneyKipitidProfile(t *testing.T) {
 	w.pull()
 	if got := me(t, ana); got.Name != "Ana C" || got.Language != "fr" {
 		t.Errorf("after kipitid's change: %+v", got)
+	}
+}
+
+// An avatar is drawn from the person's id at kipitid, for those synced before kipitdocs kept it too: a restart fills it
+// in. An account of kipitdocs's own has none, nor one of a provider that isn't kipitid.
+func TestJourneyKipitidAvatar(t *testing.T) {
+	alone := newTestApp(t)
+	admin := alone.setUp(t)
+	bo := alone.join(t, admin, "bo@kipitdocs.test", "Bo")
+	k := clienttest.NewKipitid(t, "kipitdocs", oidcSecret)
+	if _, err := alone.st.LinkIdentity(t.Context(), accounts.ExternalIdentity{UserID: me(t, bo).ID, Issuer: k.URL, Subject: "sub-bo"}); err != nil {
+		t.Fatal(err)
+	}
+	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
+	if got := me(t, w.signIn("sub-ana", "Ana")); got.AvatarID != "sub-ana" {
+		t.Errorf("ana, synced = %+v", got)
+	}
+	// Not in the fake kipitid's world: only the start can have filled it in.
+	if u, err := w.bySubject("sub-bo"); err != nil || u.AvatarID != "sub-bo" {
+		t.Errorf("bo, from before = %+v, %v", u, err)
+	}
+	if got := me(t, admin); got.AvatarID != "" {
+		t.Errorf("the admin, not on kipitid = %+v", got)
+	}
+
+	idp := clienttest.New(t, "kipitdocs", oidcSecret)
+	app := newTestAppWith(t, withOIDC(idp, false))
+	idp.SignIn(&clienttest.User{Subject: "cy@kipitdocs.test", Email: "cy@kipitdocs.test", Name: "Cy"})
+	cy := app.browser(t)
+	cy.visit(kipitid.StartPath)
+	if got := me(t, cy); got.Name != "Cy" || got.AvatarID != "" {
+		t.Errorf("cy, at another provider = %+v", got)
 	}
 }
 

@@ -90,6 +90,53 @@ func TestPeopleUpsert(t *testing.T) {
 	}
 }
 
+// An avatar is drawn from kipitid's subject, wherever a person shows: the sync writes it, and the start fills it in for
+// those synced before. No one else's is, nor another provider's subject.
+func TestAvatarIDs(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	p := s.People(idp)
+	ana, bo, local := linked(t, s, "ana@b.c", "Ana", "sub-ana"), linked(t, s, "bo@b.c", "Bo", "sub-bo"), newOwner(t, s, "local@b.c")
+	di := newOwner(t, s, "di@b.c")
+	if _, err := s.LinkIdentity(ctx, accounts.ExternalIdentity{UserID: di.ID, Issuer: "https://other.example", Subject: "di@b.c"}); err != nil {
+		t.Fatal(err)
+	}
+	check := func(when string, want map[string]string) {
+		t.Helper()
+		for id, avatar := range want {
+			if u, err := s.GetUser(ctx, id); err != nil || u.AvatarID != avatar {
+				t.Errorf("%s: %s's avatar = %q, %v, want %q", when, u.Name, u.AvatarID, err, avatar)
+			}
+		}
+	}
+	for _, sub := range []string{"sub-ana", "sub-cy"} { // one here already, one new
+		if err := p.UpsertUser(ctx, client.User{Subject: sub, Name: sub}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cy, err := bySubject(s, "sub-cy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("synced", map[string]string{ana.ID: "sub-ana", cy.ID: "sub-cy", bo.ID: "", local.ID: "", di.ID: ""})
+	if err := p.FillAvatarIDs(ctx); err != nil {
+		t.Fatal(err)
+	}
+	check("filled", map[string]string{ana.ID: "sub-ana", cy.ID: "sub-cy", bo.ID: "sub-bo", local.ID: "", di.ID: ""})
+
+	befriend(t, s, ana.ID, bo.ID, true)
+	block(t, s, ana.ID, cy.ID)
+	if got, _, err := s.GetPerson(ctx, bo.ID); err != nil || got.AvatarID != "sub-bo" {
+		t.Errorf("person = %+v, %v", got, err)
+	}
+	if got, err := s.ListConnections(ctx, ana.ID); err != nil || len(got) != 1 || got[0].Person.AvatarID != "sub-bo" {
+		t.Errorf("connections = %+v, %v", got, err)
+	}
+	if got, err := s.ListBlocks(ctx, ana.ID); err != nil || len(got) != 1 || got[0].AvatarID != "sub-cy" {
+		t.Errorf("blocks = %+v, %v", got, err)
+	}
+}
+
 // A deleted person goes with everything of theirs; a revoke ends only their sessions made before it, of that kipitid
 // session or none when it names one.
 func TestPeopleDeleteAndRevoke(t *testing.T) {
