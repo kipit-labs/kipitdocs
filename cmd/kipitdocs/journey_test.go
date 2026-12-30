@@ -206,8 +206,8 @@ func (a *testApp) join(t *testing.T, admin *client, email, name string) *client 
 }
 
 type user struct {
-	ID, Email, Name, Language string
-	Groups                    []string
+	ID, Email, Name, Language, AvatarID string
+	Groups                              []string
 }
 
 func (u user) admin() bool { return slices.Contains(u.Groups, "admin") }

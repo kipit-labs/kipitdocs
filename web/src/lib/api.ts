@@ -37,8 +37,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 /** The accounts package's requests, made by request so they throw ApiError: url is the full path, /api included. */
 export const fetcher = <T>(url: string, init: RequestInit) => request<T>(url.replace(/^\/api/, ""), init);
 
-/** The account of the accounts module, with the version of their picture at kipitid. */
-export type User = Account & { picture?: string };
+/** The account of the accounts module, with the version of their picture at kipitid and their id there, for the
+ * generated avatar. */
+export type User = Account & { picture?: string; avatarId?: string };
 
 /** The accounts module's state; oidc is the provider's issuer, when there is one, account its account page when it is
  * kipitid. */
