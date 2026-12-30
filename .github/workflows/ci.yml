@@ -31,11 +31,11 @@ jobs:
         with:
           version: v2.15.0
 
-      # The tests of the reading of documents run only where its programs are.
-      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fra poppler-utils
-
       # Unit tests and the end-to-end journeys (cmd/kipitdocs), under the coverage floor.
       - run: make cover
+
+      # The reading, with the image's own Tesseract: another version reads the same page otherwise.
+      - run: make test-ocr
 
   web:
     name: Web
