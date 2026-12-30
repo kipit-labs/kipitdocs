@@ -18,8 +18,8 @@ One Go binary with SQLite and the React app embedded, installed as a PWA on phon
 are theirs alone: no page of the app shows them to an admin. Invite-only unless you open registration, English and
 French. Part of [kipit-labs](https://github.com/kipit-labs).
 
-**Status: young, not released yet.** Everything below works and is tested, on made-up documents so far: keep your
-originals. There is no published image; [Quick start](#quick-start) builds it.
+**Status: young.** Everything below works and is tested, on made-up documents so far: keep your originals. The image is
+`ghcr.io/kipit-labs/kipitdocs`, for amd64 and arm64.
 
 - **Add** PDF, JPEG and PNG files, 50 MB at most each. They are kept as they came; the same file twice is refused.
 - **Read on your server**: the text of each is read there, French and English, and sent to no one.
