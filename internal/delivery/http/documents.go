@@ -96,6 +96,16 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 		http.ServeContent(w, r, "", time.Time{}, f)
 	})
 	mux.HandleFunc("GET /api/documents/{id}/thumb", func(w http.ResponseWriter, r *http.Request) {
+		etag := `"` + r.PathValue("id") + `-thumb"`
+		// The browser has it: whose it is is checked, and the bucket isn't asked.
+		if r.Header.Get("If-None-Match") == etag {
+			if _, err := ds.Get(r.Context(), a.me(r).ID, r.PathValue("id")); err != nil {
+				a.fail(w, err)
+				return
+			}
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
 		f, err := ds.OpenThumb(r.Context(), a.me(r).ID, r.PathValue("id"))
 		if err != nil {
 			a.fail(w, err)
@@ -105,7 +115,7 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 		h := w.Header()
 		h.Set("Content-Type", "image/jpeg")
 		h.Set("Cache-Control", "private, no-cache")
-		h.Set("ETag", `"`+r.PathValue("id")+`-thumb"`)
+		h.Set("ETag", etag)
 		http.ServeContent(w, r, "", time.Time{}, f)
 	})
 	mux.HandleFunc("GET /api/tags", func(w http.ResponseWriter, r *http.Request) {
