@@ -11,4 +11,5 @@ web/test-results
 web/playwright-report
 web/e2e-mail-data
 web/e2e-mailbox
-web/dist-ssr
+web/pages
+web/pages-ssr

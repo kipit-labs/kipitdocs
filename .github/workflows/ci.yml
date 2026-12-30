@@ -60,6 +60,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test
+      # The website, published once merged (pages.yml).
+      - run: pnpm pages
       # Type-checks too (tsc -b).
       - run: pnpm build
 

@@ -8,7 +8,8 @@ web/dist/
 *.tsbuildinfo
 cover.out
 web/.vitest/json/output.json
-web/dist-ssr/
+web/pages/
+web/pages-ssr/
 web/e2e-auth/
 web/e2e-data/
 web/e2e-mail-data/

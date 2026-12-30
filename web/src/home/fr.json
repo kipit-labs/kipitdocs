@@ -1,0 +1,75 @@
+{
+  "title": "kipitdocs : un mot suffit pour le retrouver",
+  "description": "Gardez vos papiers sur votre propre serveur. kipitdocs lit les scans et les photos, les retrouve par n'importe quel mot et les étiquette pour vous.",
+  "nav": "Langue et liens",
+  "install": "Installer",
+  "source": "Code source",
+  "hero": {
+    "title": "Un mot suffit pour le retrouver.",
+    "text": "Ajoutez le scan ou la photo d'un papier. kipitdocs le lit sur votre serveur, et n'importe quel mot écrit dessus le fait revenir."
+  },
+  "search": {
+    "alt": "Une recherche de « chaudiere », sans accent, trouve trois papiers, le mot surligné sur chacun",
+    "query": "chaudiere",
+    "found": "3 documents",
+    "papers": [
+      { "title": "Contrat de location", "date": "1er septembre 2025", "before": "Le locataire fait entretenir la ", "word": "chaudière", "after": " une fois par an." },
+      { "title": "Assurance habitation", "date": "3 septembre 2026", "before": "Couvre les dégâts des eaux, fuites de la ", "word": "chaudière", "after": " comprises." },
+      { "title": "Chauffage Martin, facture", "date": "14 novembre 2026", "before": "Entretien annuel de la ", "word": "chaudière", "after": ", filtre changé. Payé par carte : 95,00 €" }
+    ]
+  },
+  "read": {
+    "title": "Une photo entre, un document sort",
+    "text": "Posez le papier sur la table et prenez la photo. kipitdocs lit le texte, en français ou en anglais, et en tire le titre et la date.",
+    "yours": "Ce qu'il a mal lu, vous le corrigez. Un fichier que vous avez nommé garde son nom.",
+    "alt": "Une photo nommée IMG_20261114_183022.jpg devient un document avec un titre, une date et une étiquette",
+    "added": "La photo que vous ajoutez",
+    "kept": "Ce que kipitdocs en fait",
+    "from": "Eaux du Vallon",
+    "about": "Facture 48-120",
+    "date": "14 novembre 2026",
+    "tag": "Eau"
+  },
+  "rules": {
+    "title": "Dites une fois où va quoi",
+    "text": "Un papier où il est écrit « eaux du vallon » reçoit l'étiquette Eau. Écrivez cette règle une fois : chaque nouveau document y passe dès qu'il est lu.",
+    "before": "Une règle peut aussi repasser sur les documents que vous avez déjà.",
+    "alt": "Trois règles, chacune avec les mots à chercher et l'étiquette qu'ils donnent",
+    "words": "Mots dans le document",
+    "tag": "Étiquette",
+    "list": [
+      { "words": "eaux du vallon", "tag": "Eau" },
+      { "words": "bulletin de paie", "tag": "Travail" },
+      { "words": "laboratoire", "tag": "Santé" }
+    ]
+  },
+  "sort": {
+    "title": "Le reste attend dans une seule liste",
+    "text": "Ce qui n'a pas d'étiquette ou pas de date va dans À trier. Ouvrez le premier, complétez ce qui manque, et le suivant arrive.",
+    "nothing": "Tout le reste est déjà classé.",
+    "alt": "La liste À trier : deux documents, l'un sans étiquette, l'autre sans étiquette ni date",
+    "name": "À trier",
+    "list": [
+      { "title": "Paie de novembre", "date": "30 novembre 2026" },
+      { "title": "Notes du garage", "date": "" }
+    ],
+    "noTag": "Sans étiquette",
+    "noDate": "Sans date"
+  },
+  "details": {
+    "title": "Aussi dans le tiroir",
+    "list": [
+      { "term": "Rien qu'à vous", "text": "Chacun voit ses propres documents. Aucune page de l'application ne les montre à un administrateur, et rien n'est envoyé à un autre service pour être lu." },
+      { "term": "L'original reste", "text": "PDF, JPEG ou PNG, jusqu'à 50 Mo. Le fichier est gardé tel que vous l'avez donné, à ouvrir ou à télécharger." },
+      { "term": "Pas de doublons", "text": "Ajoutez deux fois le même fichier : kipitdocs vous dit qu'il est déjà là." },
+      { "term": "Une corbeille", "text": "Un document supprimé peut être restauré pendant 30 jours." },
+      { "term": "Facile à sauvegarder", "text": "Une base de données et un dossier de fichiers. Copiez les deux et vous avez tout." },
+      { "term": "Téléphone et ordinateur", "text": "Installez-le depuis le navigateur, sur l'un comme sur l'autre. Il suit votre thème clair ou sombre, en français ou en anglais." }
+    ]
+  },
+  "closing": {
+    "title": "Commencez par le papier posé sur votre bureau.",
+    "text": "kipitdocs est libre et tourne sur votre propre serveur, dans un seul conteneur Docker."
+  },
+  "github": "Code source sur GitHub"
+}

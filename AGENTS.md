@@ -37,6 +37,8 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
   `lucide-react`. No emoji in the UI.
 - Web pages and the logic only they use live in `web/src/features/<area>/`; `web/src/lib` holds what several features
   share (API client, errors).
+- The website (`web/src/home`, `pnpm pages`) is not in the app: its texts are its own `en.json` and `fr.json`, and what it
+  says kipitdocs does must stay true.
 - PWA for phones and desktops alike: every screen is designed for both (phone 390×844, desktop from 1024 px). Theme via kipitidy's `theme.css`; the only overrides are the blue `--primary`
   and `--sidebar-primary` (kipitdocs's kipit-labs colour, slot 8) in `web/src/index.css`.
 - Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites, audit log) come from
