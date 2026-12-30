@@ -25,6 +25,7 @@ French. Part of [kipit-labs](https://github.com/kipit-labs).
 - **Read on your server**: the text of each is read there, French and English, and sent to no one.
 - **AI agents** can search and read your documents over [MCP](#ai-agents), only if you connect one yourself.
 - **Search** in titles and text, accents or not, and by tag.
+- **A grid or a list**: the first page of each document, to know it by sight, or its tags, pages and date in rows.
 - **Dates** are found in the text and stay yours to correct. So are the titles of files named by a phone or a scanner
   (`IMG_20261114_183022.jpg`); your own names stay.
 - **Automatic tags**: a document with "water company" in it gets the tag Water, as it is read.

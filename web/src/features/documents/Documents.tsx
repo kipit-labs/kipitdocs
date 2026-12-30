@@ -7,6 +7,8 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { FileDropOverlay, FilePicker } from "@kipit-labs/kipitidy/file-picker";
+import { FileGrid, FileTile } from "@kipit-labs/kipitidy/file-grid";
+import { FileViewSwitch, useFileView } from "@kipit-labs/kipitidy/file-view";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { InstallCard } from "@kipit-labs/kipitidy/install-card";
@@ -20,7 +22,7 @@ import { api, type Doc, type View } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
 import { colorOf, formatDate } from "./format";
-import { Snippet, StatusBadge, Thumb } from "./parts";
+import { Preview, Snippet, StatusBadge, Thumb } from "./parts";
 import { type From, useRestore } from "./trash";
 import { useUpload } from "./useUpload";
 
@@ -46,6 +48,7 @@ export function Documents({ view }: { view: View }) {
       },
       { replace: true, preventScrollReset: true },
     );
+  const [shown, setShown] = useFileView("kipitdocs.view", "grid");
   const upload = useUpload();
   const onFiles = (files: File[]) => void upload.add(files);
   const tags = useQuery({ queryKey: ["documents", "tags"], queryFn: api.tags }).data ?? [];
@@ -111,9 +114,15 @@ export function Documents({ view }: { view: View }) {
                 ...(tag && !tags.some((o) => o.name === tag) ? [{ value: tag, label: tag }] : []),
                 ...tags.map((o) => ({ value: o.name, label: `${o.name} (${o.count})` })),
               ]}
-              className="w-48"
+              className="w-48 max-md:flex-1"
             />
           )}
+          <FileViewSwitch
+            size="lg"
+            view={shown}
+            onViewChange={setShown}
+            labels={{ view: t("documents.view"), grid: t("documents.viewGrid"), list: t("documents.viewList") }}
+          />
         </div>
         {pages.isPending ? (
           <Loading />
@@ -145,10 +154,16 @@ export function Documents({ view }: { view: View }) {
           )
         ) : (
           <>
-            <div className="max-md:hidden">
-              <DocTable docs={docs} view={view} />
-            </div>
-            <DocList docs={docs} view={view} />
+            {shown === "grid" ? (
+              <DocGrid docs={docs} view={view} />
+            ) : (
+              <>
+                <div className="max-md:hidden">
+                  <DocTable docs={docs} view={view} />
+                </div>
+                <DocList docs={docs} view={view} />
+              </>
+            )}
             {pages.hasNextPage && (
               <Button variant="outline" className="w-full" loading={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()}>
                 {t("documents.more")}
@@ -209,20 +224,20 @@ function EmptyTrash() {
   );
 }
 
-function RestoreButton({ doc, className }: { doc: Doc; className?: string }) {
+function RestoreButton({ doc, icon, className }: { doc: Doc; icon?: boolean; className?: string }) {
   const { t } = useTranslation();
   const restore = useRestore();
   return (
     <Button
-      variant="outline"
-      size="sm"
+      variant={icon ? "ghost" : "outline"}
+      size={icon ? "icon-sm" : "sm"}
       className={className}
       aria-label={t("documents.restoreOne", { title: doc.title })}
       loading={restore.isPending}
       onClick={() => restore.mutate(doc.id)}
     >
       <Undo2 aria-hidden />
-      {t("documents.restore")}
+      {!icon && t("documents.restore")}
     </Button>
   );
 }
@@ -231,6 +246,35 @@ function RestoreButton({ doc, className }: { doc: Doc; className?: string }) {
 const from = (docs: Doc[], view: View): From => ({ view, ids: docs.map((d) => d.id) });
 
 type ListProps = { docs: Doc[]; view: View };
+
+/** Each document's first page, to know it by sight; its tags and pages are the list's to show. */
+function DocGrid({ docs, view }: ListProps) {
+  const { t, i18n } = useTranslation();
+  return (
+    <FileGrid aria-label={t(titles[view])}>
+      {docs.map((d) => (
+        <FileTile
+          key={d.id}
+          name={d.title}
+          link={<Link to={`/documents/${d.id}`} state={from(docs, view)} title={d.title} />}
+          preview={<Preview doc={d} />}
+          meta={
+            <>
+              {d.date && formatDate(d.date, i18n.language)}
+              {d.status !== "read" && (
+                <span className="mt-1 block">
+                  <StatusBadge doc={d} />
+                </span>
+              )}
+              <Snippet text={d.snippet} className="mt-1 line-clamp-2 whitespace-normal wrap-anywhere" />
+            </>
+          }
+          actions={view === "trash" && <RestoreButton doc={d} icon />}
+        />
+      ))}
+    </FileGrid>
+  );
+}
 
 function DocTable({ docs, view }: ListProps) {
   const { t, i18n } = useTranslation();

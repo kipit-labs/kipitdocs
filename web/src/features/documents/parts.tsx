@@ -1,4 +1,5 @@
 import { FileText, Image } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@kipit-labs/kipitidy/badge";
 
@@ -6,16 +7,23 @@ import { type Doc, thumbURL } from "@/lib/api";
 
 import { matches } from "./format";
 
-/** The top of a document's first page, or what kind of file it is without one. */
-export function Thumb({ doc, className }: { doc: Doc; className?: string }) {
+/** The top of a document's first page, or what kind of file it is without one, or when it can't be had: its bucket down,
+ * say. Fills what it is put in. */
+export function Preview({ doc }: { doc: Doc }) {
+  const [failed, setFailed] = useState(false);
   const Icon = doc.type === "application/pdf" ? FileText : Image;
+  return doc.thumb && !failed ? (
+    <img src={thumbURL(doc.id)} alt="" loading="lazy" className="size-full object-cover object-top" onError={() => setFailed(true)} />
+  ) : (
+    <Icon className="size-5" aria-hidden />
+  );
+}
+
+/** A document's Preview, framed, for a row. */
+export function Thumb({ doc, className }: { doc: Doc; className?: string }) {
   return (
     <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground ${className}`}>
-      {doc.thumb ? (
-        <img src={thumbURL(doc.id)} alt="" loading="lazy" className="size-full object-cover object-top" />
-      ) : (
-        <Icon className="size-5" aria-hidden />
-      )}
+      <Preview doc={doc} />
     </span>
   );
 }
