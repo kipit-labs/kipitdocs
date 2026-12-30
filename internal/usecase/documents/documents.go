@@ -1,0 +1,330 @@
+// Package documents holds a person's documents: adding, finding and changing them, and reading their text.
+package documents
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/kipit-labs/kipitdocs/internal/domain"
+	"github.com/kipit-labs/kipitdocs/internal/ids"
+)
+
+const (
+	MaxTitle = 200
+	MaxTag   = 40
+	// trashTime is how long a document stays in the trash. The app says so: change its words together.
+	trashTime = 30 * 24 * time.Hour
+	// maxWords is how many words of a search count.
+	maxWords = 20
+	pageSize = 50
+
+	// UploadTime is how long a file may take to come: past unsentAfter it goes, as no document has it.
+	UploadTime  = 10 * time.Minute
+	unsentAfter = time.Hour
+	// sweepEvery is how often the files no document has are removed, sweepBatch at a time.
+	sweepEvery = time.Minute
+	sweepBatch = 500
+	// readTime is how long one document may take to read.
+	readTime = 30 * time.Minute
+)
+
+var (
+	ErrInvalidTitle = domain.Coded(domain.ErrInvalid, "invalid_title", "a title is 1 to 200 characters")
+	ErrInvalidDate  = domain.Coded(domain.ErrInvalid, "invalid_date", "a date is YYYY-MM-DD")
+	ErrInvalidTags  = domain.Coded(domain.ErrInvalid, "invalid_tags", "a document has 20 tags at most, of 1 to 40 characters")
+)
+
+type Service struct {
+	repo   domain.DocumentRepository
+	files  domain.FileStore
+	reader domain.Reader
+	clock  domain.Clock
+	// wake says a document waits.
+	wake chan struct{}
+}
+
+func NewService(repo domain.DocumentRepository, files domain.FileStore, reader domain.Reader, clock domain.Clock) *Service {
+	return &Service{repo: repo, files: files, reader: reader, clock: clock, wake: make(chan struct{}, 1)}
+}
+
+// Add keeps the file r streams as a document of owner's, titled after its name, and has it read.
+func (s *Service) Add(ctx context.Context, owner, name string, r io.Reader) (domain.Document, error) {
+	d := domain.Document{ID: ids.New(), Title: titleOf(name), Tags: []string{}, Status: domain.Waiting, CreatedAt: s.clock.Now()}
+	// Noted as no document's before it is written: whatever happens until AddDocument, the file goes.
+	if err := s.repo.AddLooseFile(ctx, d.ID, s.clock.Now().Add(unsentAfter)); err != nil {
+		return domain.Document{}, err
+	}
+	f, err := s.files.Save(d.ID, r)
+	if err != nil {
+		return domain.Document{}, err
+	}
+	d.Type, d.Size, d.Hash = f.Type, f.Size, f.Hash
+	if err := s.repo.AddDocument(ctx, owner, d); domain.IsKind(err, domain.ErrConflict) {
+		_ = s.files.Remove(d.ID) // else within the hour, by Sweep
+		// In the trash, it is wanted again.
+		id, err := s.repo.RestoreFile(ctx, owner, f.Hash)
+		if domain.IsKind(err, domain.ErrNotFound) {
+			return domain.Document{}, domain.ErrDuplicate
+		} else if err != nil {
+			return domain.Document{}, err
+		}
+		s.poke()
+		return s.repo.GetDocument(ctx, owner, id)
+	} else if err != nil {
+		return domain.Document{}, err
+	}
+	s.poke()
+	return d, nil
+}
+
+// titleOf is the title a file's name gives, without its extension.
+func titleOf(name string) string {
+	name = strings.TrimSuffix(name, filepath.Ext(name))
+	name = strings.Join(strings.FieldsFunc(name, func(r rune) bool { return r == '_' || unicode.IsSpace(r) || unicode.IsControl(r) }), " ")
+	name = strings.ToValidUTF8(name, "")
+	if r := []rune(name); len(r) > MaxTitle {
+		name = string(r[:MaxTitle])
+	}
+	if name == "" {
+		return "Document"
+	}
+	return name
+}
+
+// Page is a part of a list; Next is the offset of the one after, 0 for none.
+type Page struct {
+	Documents []domain.Document `json:"documents"`
+	Next      int               `json:"next,omitempty"`
+}
+
+// List is owner's documents of view with every word of q and tag, when given, from offset on.
+func (s *Service) List(ctx context.Context, owner string, view domain.View, q, tag string, offset int) (Page, error) {
+	if view != domain.ToSort && view != domain.Trash {
+		view = domain.Kept
+	}
+	words := domain.Words(q)
+	if len(words) == 0 && strings.TrimSpace(q) != "" { // "€" is no word: it finds nothing rather than everything
+		return Page{Documents: []domain.Document{}}, nil
+	}
+	offset = max(offset, 0)
+	docs, err := s.repo.ListDocuments(ctx, owner, domain.DocumentFilter{View: view, Words: words[:min(len(words), maxWords)], Tag: tag,
+		Offset: offset, Limit: pageSize + 1})
+	p := Page{Documents: docs}
+	if len(docs) > pageSize {
+		p.Documents, p.Next = docs[:pageSize], offset+pageSize
+	}
+	return p, err
+}
+
+func (s *Service) Counts(ctx context.Context, owner string) (domain.Counts, error) {
+	return s.repo.CountDocuments(ctx, owner)
+}
+
+func (s *Service) Get(ctx context.Context, owner, id string) (domain.Document, error) {
+	return s.repo.GetDocument(ctx, owner, id)
+}
+
+// Open is the document and its file.
+func (s *Service) Open(ctx context.Context, owner, id string) (domain.Document, io.ReadSeekCloser, error) {
+	d, err := s.repo.GetDocument(ctx, owner, id)
+	if err != nil {
+		return d, nil, err
+	}
+	f, err := s.files.Open(id)
+	return d, f, err
+}
+
+// Edit is a change to a document; nil fields stay.
+type Edit struct {
+	Title *string `json:"title"`
+	// Date is "" for none.
+	Date *string   `json:"date"`
+	Tags *[]string `json:"tags"`
+	// Sorted takes it out of those to sort, as it is.
+	Sorted *bool `json:"sorted"`
+}
+
+// OpenThumb is the thumbnail of owner's document id.
+func (s *Service) OpenThumb(ctx context.Context, owner, id string) (io.ReadSeekCloser, error) {
+	if _, err := s.repo.GetDocument(ctx, owner, id); err != nil {
+		return nil, err
+	}
+	return s.files.OpenThumb(id)
+}
+
+func (s *Service) Edit(ctx context.Context, owner, id string, e Edit) (domain.Document, error) {
+	d, err := s.repo.GetDocument(ctx, owner, id)
+	if err != nil {
+		return d, err
+	}
+	if e.Title != nil {
+		d.Title = strings.TrimSpace(*e.Title)
+		if n := utf8.RuneCountInString(d.Title); n == 0 || n > MaxTitle {
+			return d, ErrInvalidTitle
+		}
+	}
+	if e.Date != nil {
+		if _, err := time.Parse(time.DateOnly, *e.Date); err != nil && *e.Date != "" {
+			return d, ErrInvalidDate
+		}
+		d.Date = *e.Date
+	}
+	if e.Tags != nil {
+		d.Tags = []string{}
+		for _, t := range *e.Tags {
+			t, ok := cleanTag(t)
+			if !ok {
+				return d, ErrInvalidTags
+			}
+			if !slices.ContainsFunc(d.Tags, func(o string) bool { return strings.EqualFold(o, t) }) {
+				d.Tags = append(d.Tags, t)
+			}
+		}
+		if len(d.Tags) > domain.MaxTags {
+			return d, ErrInvalidTags
+		}
+	}
+	if e.Sorted != nil {
+		d.Sorted = *e.Sorted
+	}
+	return d, s.repo.EditDocument(ctx, owner, d)
+}
+
+// Trash moves the document to the trash, where it stays trashTime.
+func (s *Service) Trash(ctx context.Context, owner, id string) error {
+	return s.repo.TrashDocument(ctx, owner, id)
+}
+
+func (s *Service) Restore(ctx context.Context, owner, id string) error {
+	if err := s.repo.RestoreDocument(ctx, owner, id); err != nil {
+		return err
+	}
+	s.poke() // it may not have been read yet
+	return nil
+}
+
+// DeleteTrashed deletes the document of the trash for good, or for "" all of it. Sweep removes the files.
+func (s *Service) DeleteTrashed(ctx context.Context, owner, id string) error {
+	return s.repo.DeleteTrashed(ctx, owner, id)
+}
+
+func (s *Service) Tags(ctx context.Context, owner string) ([]domain.Tag, error) {
+	return s.repo.ListTags(ctx, owner)
+}
+
+// ReadAgain has the document read once more.
+func (s *Service) ReadAgain(ctx context.Context, owner, id string) error {
+	if err := s.repo.ReadAgain(ctx, owner, id); err != nil {
+		return err
+	}
+	s.poke()
+	return nil
+}
+
+func (s *Service) poke() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+}
+
+// ReadWaiting reads the documents waiting, one at a time: reading takes a whole core.
+func (s *Service) ReadWaiting(ctx context.Context, log *slog.Logger) error {
+	for {
+		d, err := s.repo.NextToRead(ctx)
+		if domain.IsKind(err, domain.ErrNotFound) {
+			return nil
+		} else if err != nil {
+			return err
+		}
+		status := domain.Read
+		reading, err := s.read(ctx, d)
+		if ctx.Err() != nil { // stopping: it still waits, for the next start
+			return ctx.Err()
+		}
+		if err != nil {
+			log.Warn("reading a document", "id", d.ID, "err", err)
+			status = domain.Failed
+		}
+		if reading.Thumb != nil {
+			if err := s.files.SaveThumb(d.ID, reading.Thumb); err != nil {
+				log.Warn("keeping a thumbnail", "id", d.ID, "err", err)
+				reading.Thumb = nil
+			}
+		}
+		found := domain.Found{Was: d.Title, Title: d.Title, Date: FindDate(reading.Text, s.clock.Now())}
+		if title := FindTitle(reading.Text); title != "" && isMachineName(d.Title) {
+			found.Title = title
+		}
+		err = s.repo.SaveReading(ctx, d.ID, status, reading, found)
+		if domain.IsKind(err, domain.ErrNotFound) { // deleted meanwhile: its file may be gone before its thumbnail came
+			err = s.files.Remove(d.ID)
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func (s *Service) read(ctx context.Context, d domain.Document) (domain.Reading, error) {
+	ctx, cancel := context.WithTimeout(ctx, readTime)
+	defer cancel()
+	return s.reader.Read(ctx, s.files.Path(d.ID), d.Type)
+}
+
+// Sweep empties the trash of what stayed its time, and removes the files no document has any more, or none came to have.
+func (s *Service) Sweep(ctx context.Context) error {
+	if err := s.repo.PurgeTrash(ctx, s.clock.Now().Add(-trashTime)); err != nil {
+		return err
+	}
+	for {
+		ids, err := s.repo.LooseFiles(ctx, sweepBatch)
+		if err != nil || len(ids) == 0 {
+			return err
+		}
+		for _, id := range ids {
+			if err := s.files.Remove(id); err != nil {
+				return err
+			}
+		}
+		if err := s.repo.ForgetLooseFiles(ctx, ids); err != nil {
+			return err
+		}
+	}
+}
+
+// Run reads the documents as they come and sweeps the files, until ctx ends.
+func (s *Service) Run(ctx context.Context, log *slog.Logger) {
+	go every(ctx, nil, func() {
+		if err := s.Sweep(ctx); err != nil && ctx.Err() == nil {
+			log.Warn("removing files", "err", err)
+		}
+	})
+	every(ctx, s.wake, func() {
+		if err := s.ReadWaiting(ctx, log); err != nil && ctx.Err() == nil {
+			log.Warn("reading documents", "err", err)
+		}
+	})
+}
+
+// every runs f now, each time wake says so and at least every sweepEvery, until ctx ends.
+func every(ctx context.Context, wake <-chan struct{}, f func()) {
+	tick := time.NewTicker(sweepEvery)
+	defer tick.Stop()
+	for {
+		f()
+		select {
+		case <-ctx.Done():
+			return
+		case <-wake:
+		case <-tick.C:
+		}
+	}
+}
