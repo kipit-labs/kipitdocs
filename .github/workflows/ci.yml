@@ -103,13 +103,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The image's last stage installs its programs, so arm64's runs emulated.
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
       # Builds the single binary with the frontend embedded, as released.
       - uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
