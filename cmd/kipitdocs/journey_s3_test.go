@@ -51,7 +51,25 @@ func TestJourneyS3(t *testing.T) {
 	bob := app.join(t, ana, "bob@kipitdocs.test", "Bob")
 	want(t, "someone else's", bob.do("GET", file(water), nil, nil), http.StatusNotFound)
 
+	// Shown before, a thumbnail is not asked of the bucket again, and is still its owner's alone.
+	again := func(c *client) int {
+		req, err := http.NewRequestWithContext(t.Context(), "GET", c.base+"/api/documents/"+water+"/thumb", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("If-None-Match", `"`+water+`-thumb"`)
+		res, err := c.http.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res.StatusCode
+	}
+
 	b.Down(true)
+	if own, other := again(ana), again(bob); own != http.StatusNotModified || other != http.StatusNotFound {
+		t.Errorf("a thumbnail shown before, down: %d, someone else's: %d", own, other)
+	}
 	want(t, "add, down", ana.do("POST", "/api/documents?name=x.pdf", "%PDF-1.7\nx", nil), http.StatusInternalServerError)
 	want(t, "see, down", ana.do("GET", file(water), nil, nil), http.StatusInternalServerError)
 	want(t, "one from before, down", ana.do("GET", file(old), nil, nil), http.StatusOK)
