@@ -139,6 +139,10 @@ admin rights there: the People page gives them no password or recovery link and 
 or a removal made on it is kipitdocs's only. The People page leads to the audit log: the sign-ins, failures and admin
 actions of the last year (`KIPITDOCS_AUDIT_RETENTION_DAYS`), to filter.
 
+kipitdocs can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitdocs, in Admin › Apps at
+kipitid, gives it the colours, corners, font and density set there, within 5 minutes and at the next page load. Off, or
+alone, it has its own.
+
 Once kipitid's sync wrote its database, kipitdocs starts connected to kipitid only, until it leaves it.
 
 ### Leaving kipitid

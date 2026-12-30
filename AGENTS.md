@@ -43,7 +43,8 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
 - The website (`web/src/home`, `pnpm pages`) is not in the app: its texts are its own `en.json` and `fr.json`, and what it
   says kipitdocs does must stay true.
 - PWA for phones and desktops alike: every screen is designed for both (phone 390×844, desktop from 1024 px). Theme via kipitidy's `theme.css`; the only overrides are the blue `--primary`
-  and `--sidebar-primary` (kipitdocs's kipit-labs colour, slot 8) in `web/src/index.css`.
+  and `--sidebar-primary` (kipitdocs's kipit-labs colour, slot 8) in `web/src/index.css`. Connected, kipitid's theme may
+  replace them (`features/layout/Theme.tsx`): a colour comes from a token, never written in a component.
 - Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites, audit log) come from
   `@kipit-labs/accounts`. Don't rebuild one in `web/src`: change the package in the kipitid repo.
 - Connected to kipitid, its sync is the only writer of what kipitid owns: a linked account's name and language, bans,
