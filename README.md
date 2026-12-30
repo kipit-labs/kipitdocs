@@ -1,0 +1,215 @@
+<p align="center"><img src="web/public/icon.svg" alt="" width="96"></p>
+
+<h1 align="center">kipitdocs</h1>
+
+<p align="center">
+  <b>Self-hosted papers you can search, that stays small.</b><br>
+  Drop a scan or a photo, find it by any word in it: from a phone or a desktop.
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#api">API</a>
+</p>
+
+One Go binary with SQLite and the React app embedded, installed as a PWA on phones and desktops. Each person's documents
+are theirs alone: no page of the app shows them to an admin. Invite-only unless you open registration, English and
+French. Part of [kipit-labs](https://github.com/kipit-labs).
+
+**Status: young, not released yet.** Everything below works and is tested, on made-up documents so far: keep your
+originals. There is no published image; [Quick start](#quick-start) builds it.
+
+- **Add** PDF, JPEG and PNG files, 50 MB at most each. They are kept as they came; the same file twice is refused.
+- **Read on your server**: the text of each is read there, French and English, and sent to no one.
+- **Search** in titles and text, accents or not, and by tag.
+- **Dates** are found in the text and stay yours to correct. So are the titles of files named by a phone or a scanner
+  (`IMG_20261114_183022.jpg`); your own names stay.
+- **Automatic tags**: a document with "water company" in it gets the tag Water, as it is read.
+- **To sort** lists what has no tag or no date, to go through one by one.
+- **Trash**: what you delete can be restored for 30 days. Adding the same file again restores it too.
+
+## Screenshots
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
+  <img alt="The documents on desktop: the first page of each, its title, tags, pages and date, under the search" src="docs/screenshots/desktop-light.png">
+</picture>
+
+<table>
+  <tr>
+    <td width="25%"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/search-dark.png">
+  <img alt="A search on a phone: the documents with the word, highlighted in a line of their text" src="docs/screenshots/search-light.png">
+</picture></td>
+    <td width="25%"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/document-dark.png">
+  <img alt="A document on a phone, with its title, date and tags" src="docs/screenshots/document-light.png">
+</picture></td>
+    <td width="25%"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/to-sort-dark.png">
+  <img alt="The documents without a tag or a date, on a phone" src="docs/screenshots/to-sort-light.png">
+</picture></td>
+    <td width="25%"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tag-rules-dark.png">
+  <img alt="Automatic tags on a phone: the words to look for and the tag each gives" src="docs/screenshots/tag-rules-light.png">
+</picture></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Search in the text</sub></td>
+    <td align="center"><sub>A document</sub></td>
+    <td align="center"><sub>To sort</sub></td>
+    <td align="center"><sub>Automatic tags</sub></td>
+  </tr>
+</table>
+
+## Quick start
+
+```sh
+docker compose up --build
+docker compose logs kipitdocs | grep setup_token
+```
+
+Open http://localhost:8080, paste the setup token and create the admin account. Admin pages need a second factor:
+set `KIPITDOCS_SECRET_KEY` for authenticator apps, or use a passkey. Invite people from **Members and invites**:
+each invite is a link that works once, for 7 days. Set `KIPITDOCS_REGISTRATION_ENABLED=true` to let anyone sign up.
+
+For development, run `make dev-api` and `make dev-web` side by side, then open http://localhost:5173 (Vite proxies
+`/api` to the Go server on :8080). It needs `tesseract` with its French and English data, and poppler's `pdftotext` and
+`pdftoppm`, which the image has. The setup token is in the `make dev-api` output.
+
+## Reading
+
+A PDF's own text is taken as it is; its pages without any, and pictures, are read by
+[Tesseract](https://github.com/tesseract-ocr/tesseract), one page at a time and one document after the other. The server
+takes about 30 MB of memory; Tesseract about 110 MB more while a page is read, a few seconds at most, and none otherwise.
+
+A photo is turned as the phone held it. One taken upside down without saying so is not, and reads as nothing useful;
+handwriting neither. A document that can't be read is kept, found by its title and tags, and can be read again.
+
+## Configuration
+
+Environment variables, all optional:
+
+| Variable | Default | What |
+|---|---|---|
+| `KIPITDOCS_ADDR` | `:8080` | Listen address for the app and API. |
+| `KIPITDOCS_DATA_DIR` | `/data` | Holds `kipitdocs.db` and `files/`, the documents as they came. Local disk only, never NFS/SMB. [Back up](#backups) both. |
+| `KIPITDOCS_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+| `KIPITDOCS_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links. Passkeys are bound to its host name: they need HTTPS (or localhost). |
+| `KIPITDOCS_COOKIE_SECURE` | `true` with an `https://` app URL | Secure `__Host-` session cookie and HSTS. Set `false` only to test over plain HTTP. |
+| `KIPITDOCS_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. |
+| `KIPITDOCS_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
+| `KIPITDOCS_SECRET_KEY` | none | Any long random string, sealing the authenticator apps' keys in the database. Keep it: changing it breaks the authenticator apps turned on. |
+| `KIPITDOCS_ADMIN_MFA` | `true` | `false` lets admins without a second factor use the admin pages; admins with one still pass it. Logged at start. Weaker: the password of an admin without one is then all an attacker needs. Signing in with kipitid, `KIPITID_ADMIN_MFA` there says whether an admin without one is an admin here at all, so the stricter of the two holds. |
+| `KIPITDOCS_AUDIT_RETENTION_DAYS` | `365` | How many days the audit log is kept. Older events are deleted for good, once a day, but each account's last sign-in. `0` keeps it for ever. `leave-kipitid` follows it too: run it with the same setting. |
+| `KIPITDOCS_REAL_IP_HEADER` | none | Header a reverse proxy puts the client IP in (`CF-Connecting-IP`, `X-Forwarded-For`). Needs `KIPITDOCS_TRUSTED_PROXIES`. |
+| `KIPITDOCS_TRUSTED_PROXIES` | none | Comma-separated CIDRs or IPs allowed to set that header. |
+| `KIPITDOCS_SMTP_HOST` | none | The SMTP server: invites are emailed, "Forgot password?" mails a reset link, and a new email address is confirmed by a link sent to it. Unset, no email at all: a new address is taken at once. |
+| `KIPITDOCS_SMTP_PORT`, `KIPITDOCS_SMTP_SECURITY` | `587`, `starttls` | `starttls`, `tls` or `none` (a relay on the same network, never with a password). |
+| `KIPITDOCS_SMTP_USERNAME`, `KIPITDOCS_SMTP_PASSWORD` | none | The sign-in, if the server wants one. |
+| `KIPITDOCS_SMTP_FROM` | none | The sender, e.g. `kipitdocs <docs@example.com>`; required with a host. |
+| `KIPITDOCS_OIDC_ISSUER` | none | An OpenID Connect provider to sign in at, e.g. kipitid's `https://id.example.com`. |
+| `KIPITDOCS_OIDC_CLIENT_ID`, `KIPITDOCS_OIDC_CLIENT_SECRET` | none | kipitdocs's client at the provider. Register `<APP_URL>/api/auth/oidc/callback` as its redirect URI, `<APP_URL>/` as its post-logout one and, at kipitid, `<APP_URL>/api/kipitid/poke` as its poke URL. |
+| `KIPITDOCS_LOCAL_LOGIN` | `true` | `false` makes the provider the only way in. Needs an issuer. |
+
+**Accounts** (sign-in, invites, passkeys, authenticator apps, sessions, members) are kipitid's shared accounts module,
+as in every kipit app. Connected to kipitid, a person's name, language, bans, sign-outs and deletion come from it;
+deleting an account deletes all its documents. Whoever signs in at kipitid has their password, second factors and
+admin rights there: the People page gives them no password or recovery link and no admin rights, and a ban, a sign-out
+or a removal made on it is kipitdocs's only. The People page leads to the audit log: the sign-ins, failures and admin
+actions of the last year (`KIPITDOCS_AUDIT_RETENTION_DAYS`), to filter.
+
+Once kipitid's sync wrote its database, kipitdocs starts connected to kipitid only, until it leaves it.
+
+### Leaving kipitid
+
+One command takes kipitdocs off kipitid and keeps everyone's account with their documents. It asks kipitid nothing, so it works once
+kipitid is gone.
+
+1. Stop kipitdocs and back up its database (`kipitdocs.db` in the data folder, and `kipitdocs.db-wal` if there is
+   one).
+2. With the `KIPITDOCS_OIDC_*` settings still there, run it with the email of the person who will be admin. They must
+   have signed in to kipitdocs before:
+
+   ```sh
+   docker compose run --rm kipitdocs leave-kipitid ana@example.com
+   ```
+
+3. Remove `KIPITDOCS_OIDC_ISSUER`, `KIPITDOCS_OIDC_CLIENT_ID`, `KIPITDOCS_OIDC_CLIENT_SECRET` and
+   `KIPITDOCS_LOCAL_LOGIN` from the settings, and start kipitdocs. Started with them, it connects to kipitid again: run
+   the command again.
+4. The admin opens the link the command printed, within 24 hours, and chooses a password. Run again, the command gives a
+   new link. The admin pages need a second factor made here: see `KIPITDOCS_SECRET_KEY`.
+5. On **People**, those marked *Pending* have no way in yet: *Password link* makes theirs. Someone who had never signed
+   in here types their email with it. Everyone in kipitid is listed: give a link only to who should get in.
+
+Everyone who signed in at kipitid is signed out. kipitid's other admins become members, and its bans are kipitdocs's, for an admin to lift. A command
+refused or interrupted changes nothing.
+
+To come back, set the same issuer again and restart. Whoever has no password or passkey here signs in at kipitid as
+before; the others are asked to link their account once. Profiles are kipitid's again. A ban taken over when leaving stays
+until an admin lifts it here too.
+
+## Backups
+
+Everything is in `KIPITDOCS_DATA_DIR`: the database, `kipitdocs.db`, and `files/`, which no copy of the database holds.
+Back up both, the database first (`sqlite3 kipitdocs.db "VACUUM INTO 'copy.db'"` while it runs), then `files/`: its files
+never change, so new ones are enough.
+
+## Architecture
+
+Clean architecture: dependencies point inward, `domain` has no framework imports. depguard in `.golangci.yml`
+enforces the layers.
+
+```
+cmd/kipitdocs/             composition root: wire(), the HTTP server, leave-kipitid
+internal/
+  domain/                  entities, repository ports, coded errors
+  usecase/documents/       adding, reading in the background, search, dates, titles, tag rules, the trash
+  usecase/users/           kipitdocs's own profile rules
+  infrastructure/
+    sqlite/                bun models, repositories, full-text search, goose migrations
+    files/                 the documents and their thumbnails on disk
+    ocr/                   Tesseract and poppler, a page at a time
+    kipitid/               kipitid's world for the accounts module
+  delivery/http/           handlers, the accounts module's routes (accountshttp), kipitid sign-in, security headers
+  config/                  KIPITDOCS_* settings
+  ids/                     ULIDs
+web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
+```
+
+## API
+
+JSON over HTTP with a session cookie. Mutations from another origin are refused. Someone else's document or rule
+answers `404 not_found`, to admins too. Errors are `{"error", "code", "params"}`.
+
+| Method | Path | Auth | Does |
+|---|---|---|---|
+| GET | `/api/health` | none | 204 when up. |
+| | `/api/auth/…`, `/api/me…`, `/api/admin/…` | | The accounts module's routes (`accountshttp`). |
+| GET | `/api/documents?view=&q=&tag=&offset=` | session | The documents (`view=to-sort` or `trash` for those) with every word of `q` and the tag, 50 at a time; `next` is the offset of the next ones. |
+| POST | `/api/documents?name=` | session | Adds the file in the body. |
+| GET | `/api/documents/counts` | session | How many are to sort, and to read. |
+| GET | `/api/documents/{id}` | session | One with its text. |
+| PATCH | `/api/documents/{id}` | session | Changes its `title`, `date`, `tags` or `sorted`. |
+| DELETE | `/api/documents/{id}` | session | Moves it to the trash. |
+| POST | `/api/documents/{id}/restore` | session | Takes it out of the trash. |
+| POST | `/api/documents/{id}/read` | session | Reads it again. |
+| GET | `/api/documents/{id}/file`, `/thumb` | session | Its file; its first page, small, as a JPEG. |
+| DELETE | `/api/trash`, `/api/trash/{id}` | session | Deletes all of the trash, or one document of it, for good. |
+| GET POST | `/api/tag-rules` | session | The rules; add one: `{text, tag}`. |
+| DELETE | `/api/tag-rules/{id}` | session | Deletes a rule. |
+| POST | `/api/tag-rules/{id}/apply` | session | Tags the documents read before the rule. |
+| GET | `/api/tags` | session | The tags and how many documents have each. |
+
+## Development
+
+`make test`, `make lint`, `make build` (binary in `bin/`), `make docker`. `make cover` runs every Go test with the race
+detector and fails under `COVERAGE_FLOOR`; `make test-ocr` those of the reading, with the image's programs. `make e2e`
+runs the UI tests (`web/e2e`) with Playwright in Docker: WebKit at iPhone size and desktop Chromium, on the real binary
+and a fresh database. Rules for contributors (and coding agents) are in [AGENTS.md](AGENTS.md).
+
+## License
+
+MIT.
