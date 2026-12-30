@@ -3,11 +3,12 @@
 Your own papers, kept and searchable. `README.md` says what it does and how it reads documents.
 
 ## Rules
-- ONE process with one SQLite file, and the documents as files beside it: no Postgres/Redis/worker containers. The only
-  other programs are Tesseract and poppler, run a page at a time (`internal/infrastructure/ocr`).
+- ONE process with one SQLite file, and the documents as files beside it or in an optional S3 bucket
+  (`internal/infrastructure/files`): no Postgres/Redis/worker containers. The only other programs are Tesseract and poppler, run a page at a time (`internal/infrastructure/ocr`).
 - A document's date is a calendar date (`YYYY-MM-DD`); times (created, updated) are UTC.
 - Privacy: a document is its owner's alone. Every repository method that reads or writes one for a person takes the
-  owner's id; anyone else's is `404 not_found`, admins included. Files and text never leave the server.
+  owner's id; anyone else's is `404 not_found`, admins included. Files and text never leave the server, but for the S3 bucket
+  its hoster sets.
 - Small is the point: about 30 MB of RAM at rest. No dependency for a few lines, Go or web.
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
   cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area; the

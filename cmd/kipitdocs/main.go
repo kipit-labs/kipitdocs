@@ -237,7 +237,17 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 	if err := acc.InitAuth(ctx); err != nil {
 		return wired{}, err
 	}
-	docs := documents.NewService(st, files.Dir(cfg.FilesPath()), reader, domain.SystemClock{})
+	disk := files.Dir(cfg.FilesPath())
+	var store domain.FileStore = disk
+	if s := cfg.S3; s != nil {
+		var err error
+		if store, err = files.NewS3(files.S3Config{Endpoint: s.Endpoint, Bucket: s.Bucket, AccessKey: s.AccessKeyID,
+			SecretKey: s.SecretAccessKey, Region: s.Region}, disk); err != nil {
+			return wired{}, err
+		}
+		log.Info("documents' files in S3", "endpoint", s.Endpoint, "bucket", s.Bucket)
+	}
+	docs := documents.NewService(st, store, reader, domain.SystemClock{})
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
 		Documents: docs}
 	go docs.Run(ctx, log)
