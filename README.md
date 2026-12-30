@@ -36,7 +36,7 @@ French. Part of [kipit-labs](https://github.com/kipit-labs).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
-  <img alt="The documents on desktop: the first page of each, its title, tags, pages and date, under the search" src="docs/screenshots/desktop-light.png">
+  <img alt="The documents on desktop: the first page of each, its title and date, under the search" src="docs/screenshots/desktop-light.png">
 </picture>
 
 <table>
