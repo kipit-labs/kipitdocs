@@ -114,7 +114,7 @@ export function Documents({ view }: { view: View }) {
                 ...(tag && !tags.some((o) => o.name === tag) ? [{ value: tag, label: tag }] : []),
                 ...tags.map((o) => ({ value: o.name, label: `${o.name} (${o.count})` })),
               ]}
-              className="w-48 max-md:flex-1"
+              className="w-48 max-md:flex-1 max-md:basis-40"
             />
           )}
           <FileViewSwitch
@@ -266,7 +266,7 @@ function DocGrid({ docs, view }: ListProps) {
                   <StatusBadge doc={d} />
                 </span>
               )}
-              <Snippet text={d.snippet} className="mt-1 line-clamp-2 whitespace-normal wrap-anywhere" />
+              <Snippet text={d.snippet} className="mt-1 line-clamp-3 whitespace-normal wrap-anywhere" />
             </>
           }
           actions={view === "trash" && <RestoreButton doc={d} icon />}
