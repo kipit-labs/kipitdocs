@@ -28,6 +28,9 @@
     "dismiss": "Masquer"
   },
   "documents": {
+    "view": "Affichage",
+    "viewGrid": "Grille",
+    "viewList": "Liste",
     "add": "Ajouter des documents",
     "search": "Chercher dans les titres et le texte",
     "tag": "Étiquette",

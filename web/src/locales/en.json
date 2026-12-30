@@ -28,6 +28,9 @@
     "dismiss": "Hide"
   },
   "documents": {
+    "view": "View",
+    "viewGrid": "Grid",
+    "viewList": "List",
     "add": "Add documents",
     "search": "Search in titles and text",
     "tag": "Tag",

@@ -24,6 +24,17 @@ test("a photographed letter is read, found, sorted and deleted", async ({ page, 
   const small = page.getByRole("listitem").or(page.getByRole("row")).filter({ hasText: "letter", visible: true }).locator("img");
   await expect.poll(() => small.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(480);
 
+  // The list has the tags and the pages; the view picked is still there on the next visit.
+  const views = page.getByRole("radiogroup", { name: "View" });
+  await expect(page.getByRole("list", { name: "Documents" }).getByRole("listitem")).toHaveCount(1);
+  await views.getByRole("radio", { name: "List" }).click();
+  await expect(page.getByRole("list", { name: "Documents" })).toBeHidden();
+  await page.reload();
+  await expect(views.getByRole("radio", { name: "List" })).toBeChecked();
+  await expect(link(page, /^letter/)).toBeVisible();
+  await views.getByRole("radio", { name: "Grid" }).click();
+  await expect(page.getByRole("list", { name: "Documents" }).getByRole("listitem")).toHaveCount(1);
+
   const search = page.getByLabel("Search in titles and text");
   await search.fill("no such word");
   await expect(page.getByText("No document matches")).toBeVisible();
@@ -68,6 +79,22 @@ test("a photographed letter is read, found, sorted and deleted", async ({ page, 
   await expect(link(page, /^Water bill/)).toBeVisible();
 });
 
+// A thumbnail that can't be had, its bucket down, leaves the kind of file it is and not a broken picture.
+test.describe("thumbnails", () => {
+  test.use({ serviceWorkers: "block" }); // WebKit routes nothing asked under one
+  test("a document whose thumbnail fails still shows", async ({ page, account: _ }) => {
+    await expect(home(page)).toBeVisible();
+    await page.route("**/api/documents/*/thumb", (route) => route.fulfill({ status: 500 }));
+    await add(page, "letter.jpg");
+    const tile = page.getByRole("list", { name: "Documents" }).getByRole("listitem");
+    const asked = page.waitForResponse("**/api/documents/*/thumb");
+    await expect(tile).toContainText("letter");
+    await asked;
+    await expect(tile.locator("img")).toHaveCount(0);
+    await expect(link(page, /^letter/)).toBeVisible();
+  });
+});
+
 // One refused file doesn't stop the ones after it.
 test("a file refused says why, the others are added", async ({ page, account: _ }) => {
   await expect(home(page)).toBeVisible();
@@ -100,6 +127,7 @@ test("documents are titled, tagged by rules and sorted", async ({ page, account:
   ]);
   await expect(link(page, /^SOCIÉTÉ DES EAUX DE LA VALLÉE, facture d'eau/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Reading…").filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+  await page.getByRole("radio", { name: "List" }).click(); // the grid has no tags
   await expect(page.getByText("Water", { exact: true }).filter({ visible: true })).toBeVisible();
 
   // Its count is in its name.
