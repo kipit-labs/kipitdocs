@@ -111,7 +111,7 @@
     "failed": "The demo couldn't start: {{error}}",
     "unsupported": "this browser window doesn't allow service workers. Try outside private browsing.",
     "account": "In this demo, the account goes with the tab: no invite link, passkey or AI agent can reach it, and no email is sent.",
-    "reader": "Getting what reads pictures: about 6 MB, the first time only…"
+    "reader": "Getting what reads pictures: about 5 MB, the first time only…"
   },
   "settings": {
     "theme": "Theme",
