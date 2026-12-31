@@ -43,6 +43,8 @@ type SpaceRepository interface {
 	// ListSpaces are user's, their own first.
 	ListSpaces(ctx context.Context, user string) ([]Space, error)
 	GetSpace(ctx context.Context, user, id string) (Space, error)
+	// GetKipitidSpace is GetSpace for kipitid's id of the space.
+	GetKipitidSpace(ctx context.Context, user, kipitid string) (Space, error)
 	// SpaceOf is the space document is in.
 	SpaceOf(ctx context.Context, user, document string) (Space, error)
 

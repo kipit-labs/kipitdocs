@@ -49,6 +49,15 @@ func (s *Service) Access(ctx context.Context, me, id string, least domain.Role) 
 	return sp.ID, sp.Can(least)
 }
 
+// AccessKipitid is Access for kipitid's id of the space.
+func (s *Service) AccessKipitid(ctx context.Context, me, kipitid string, least domain.Role) (domain.Space, error) {
+	sp, err := s.repo.GetKipitidSpace(ctx, me, kipitid)
+	if err != nil {
+		return sp, err
+	}
+	return sp, sp.Can(least)
+}
+
 // shared is Access to a shared space: nobody joins a person's own, renames nor deletes it.
 func (s *Service) shared(ctx context.Context, me, id string, least domain.Role) (domain.Space, error) {
 	sp, err := s.repo.GetSpace(ctx, me, id)

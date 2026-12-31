@@ -28,6 +28,12 @@ func (s *Store) GetSpace(ctx context.Context, user, id string) (domain.Space, er
 	return sp, mapErr(err)
 }
 
+func (s *Store) GetKipitidSpace(ctx context.Context, user, kipitid string) (domain.Space, error) {
+	var sp domain.Space
+	err := s.db.NewRaw(mySpaces+" WHERE s.kipitid_space = ?", user, kipitid).Scan(ctx, &sp)
+	return sp, mapErr(err)
+}
+
 func (s *Store) SpaceOf(ctx context.Context, user, document string) (domain.Space, error) {
 	var sp domain.Space
 	err := s.db.NewRaw(mySpaces+" WHERE s.id = (SELECT space_id FROM documents WHERE id = ?)", user, document).Scan(ctx, &sp)

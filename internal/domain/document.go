@@ -130,6 +130,8 @@ type DocumentRepository interface {
 	RestoreDocument(ctx context.Context, space, id string) error
 	// RestoreFile restores the document in space's trash whose file has hash, and returns its id.
 	RestoreFile(ctx context.Context, space, hash string) (string, error)
+	// GetFile is the document of space whose file has hash.
+	GetFile(ctx context.Context, space, hash string) (Document, error)
 	// DeleteTrashed deletes the document id of space's trash for good, or all of it for ""; their files are noted to go.
 	DeleteTrashed(ctx context.Context, space, id string) error
 	// PurgeTrash deletes for good what went to the trash, whoever's, before before.

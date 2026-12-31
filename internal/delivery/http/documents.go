@@ -3,7 +3,6 @@ package http
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -52,10 +51,7 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 	}))
 	// The body is the file itself, ?name= what it is called.
 	mux.HandleFunc("POST /api/documents", a.inSpace(domain.Editor, func(w http.ResponseWriter, r *http.Request, space string) {
-		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(documents.UploadTime)) // not every writer has one
-		r.Body = http.MaxBytesReader(w, r.Body, domain.MaxFileBytes+1<<20)
-		// A refusal is answered before the file is read: the rest is, or the browser sees a cut connection instead.
-		defer func() { _, _ = io.Copy(io.Discard, r.Body) }()
+		defer takeFile(w, r)()
 		d, err := ds.Add(r.Context(), a.me(r).ID, space, r.URL.Query().Get("name"), r.Body)
 		a.reply(w, http.StatusCreated, d, err)
 	}))

@@ -167,6 +167,12 @@ func (s *Store) RestoreFile(ctx context.Context, space, hash string) (string, er
 	return id, mapErr(err)
 }
 
+func (s *Store) GetFile(ctx context.Context, space, hash string) (domain.Document, error) {
+	var r documentRow
+	err := s.db.NewSelect().Model(&r).Where("d.space_id = ? AND d.hash = ?", space, hash).Scan(ctx)
+	return r.domain(), mapErr(err)
+}
+
 func (s *Store) DeleteTrashed(ctx context.Context, space, id string) error {
 	q := s.db.NewDelete().Model((*documentRow)(nil)).Where("space_id = ? AND deleted_at IS NOT NULL", space)
 	if id == "" {

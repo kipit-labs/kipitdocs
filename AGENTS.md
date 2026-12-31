@@ -60,6 +60,8 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
 - A shared space can be kipitid's (`spaces.kipitid_space`, NULL for the app's own): kipitid says its name, members and
   roles, written there by `spaces.Service` (`client.Spaces`) and brought by the sync (`sqlite.SyncedSpaces`); its
   documents, tags and rules are kipitdocs's. Two spaces are never merged.
+- `/api/world/v1/` (`delivery/http/world.go`) answers other kipit apps' servers: kipitid's pass is the only credential, and
+  only kipitid's shared spaces are in reach, under their roles. Its shape is a contract with those apps: add, don't change.
 - Sign-up is invite-only unless the hoster sets `KIPITDOCS_REGISTRATION_ENABLED`. The first account always needs the
   setup token.
 - The website's demo is this server built for WebAssembly (`cmd/kipitdocs/demo_js.go`, `web/src/demo`): everything `wire()`
