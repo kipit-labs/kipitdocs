@@ -22,7 +22,7 @@ const (
 	public access = iota
 	member        // any signed-in user
 	admin
-	// agent is MCP: for an agent's token alone, a session is no way in.
+	// agent is MCP, for an agent's token alone, or a route for another app's pass: a session is no way in.
 	agent
 )
 
@@ -68,48 +68,52 @@ func (noHome) SignOutURL(context.Context, string) (string, error) { return "", n
 
 // ownRoutes are kipitdocs's own API routes and who may call them.
 var ownRoutes = map[string]access{
-	"GET /api/health":                           public,
-	"GET /api/auth/oidc/start":                  public,
-	"GET /api/auth/oidc/callback":               public,
-	"POST /api/kipitid/poke":                    public,
-	"GET /api/social/people/{id}/picture":       member,
-	"GET /api/social/people/{id}":               member,
-	"GET /api/social/connections":               member,
-	"PUT /api/social/friends/{id}":              member,
-	"DELETE /api/social/friends/{id}":           member,
-	"GET /api/social/blocks":                    member,
-	"PUT /api/social/blocks/{id}":               member,
-	"DELETE /api/social/blocks/{id}":            member,
-	"POST /api/documents/{id}/move":             member,
-	"GET /api/spaces":                           member,
-	"POST /api/spaces":                          member,
-	"PATCH /api/spaces/{space}":                 member,
-	"DELETE /api/spaces/{space}":                member,
-	"POST /api/spaces/{space}/start":            member,
-	"POST /api/spaces/{space}/connect":          member,
-	"GET /api/spaces/{space}/members":           member,
-	"PUT /api/spaces/{space}/members/{user}":    member,
-	"DELETE /api/spaces/{space}/members/{user}": member,
-	"GET /api/documents/{id}/shares":            member,
-	"PUT /api/documents/{id}/shares/{user}":     member,
-	"DELETE /api/documents/{id}/shares/{user}":  member,
-	"GET /api/documents":                        member,
-	"POST /api/documents":                       member,
-	"GET /api/documents/{id}":                   member,
-	"PATCH /api/documents/{id}":                 member,
-	"DELETE /api/documents/{id}":                member,
-	"POST /api/documents/{id}/read":             member,
-	"GET /api/documents/{id}/file":              member,
-	"GET /api/documents/{id}/thumb":             member,
-	"GET /api/documents/counts":                 member,
-	"POST /api/documents/{id}/restore":          member,
-	"DELETE /api/trash":                         member,
-	"DELETE /api/trash/{id}":                    member,
-	"GET /api/tag-rules":                        member,
-	"POST /api/tag-rules":                       member,
-	"DELETE /api/tag-rules/{id}":                member,
-	"POST /api/tag-rules/{id}/apply":            member,
-	"GET /api/tags":                             member,
+	"GET /api/health":                                   public,
+	"GET /api/auth/oidc/start":                          public,
+	"GET /api/auth/oidc/callback":                       public,
+	"POST /api/kipitid/poke":                            public,
+	"GET /api/social/people/{id}/picture":               member,
+	"GET /api/social/people/{id}":                       member,
+	"GET /api/social/connections":                       member,
+	"PUT /api/social/friends/{id}":                      member,
+	"DELETE /api/social/friends/{id}":                   member,
+	"GET /api/social/blocks":                            member,
+	"PUT /api/social/blocks/{id}":                       member,
+	"DELETE /api/social/blocks/{id}":                    member,
+	"POST /api/documents/{id}/move":                     member,
+	"GET /api/spaces":                                   member,
+	"POST /api/spaces":                                  member,
+	"PATCH /api/spaces/{space}":                         member,
+	"DELETE /api/spaces/{space}":                        member,
+	"POST /api/spaces/{space}/start":                    member,
+	"POST /api/spaces/{space}/connect":                  member,
+	"GET /api/spaces/{space}/members":                   member,
+	"PUT /api/spaces/{space}/members/{user}":            member,
+	"DELETE /api/spaces/{space}/members/{user}":         member,
+	"GET /api/documents/{id}/shares":                    member,
+	"PUT /api/documents/{id}/shares/{user}":             member,
+	"DELETE /api/documents/{id}/shares/{user}":          member,
+	"GET /api/documents":                                member,
+	"POST /api/documents":                               member,
+	"GET /api/documents/{id}":                           member,
+	"PATCH /api/documents/{id}":                         member,
+	"DELETE /api/documents/{id}":                        member,
+	"POST /api/documents/{id}/read":                     member,
+	"GET /api/documents/{id}/file":                      member,
+	"GET /api/documents/{id}/thumb":                     member,
+	"GET /api/documents/counts":                         member,
+	"POST /api/documents/{id}/restore":                  member,
+	"DELETE /api/trash":                                 member,
+	"DELETE /api/trash/{id}":                            member,
+	"GET /api/tag-rules":                                member,
+	"POST /api/tag-rules":                               member,
+	"DELETE /api/tag-rules/{id}":                        member,
+	"POST /api/tag-rules/{id}/apply":                    member,
+	"GET /api/tags":                                     member,
+	"GET /api/world/v1/app":                             public,
+	"GET /api/world/v1/spaces/{kipitid}/documents":      agent,
+	"POST /api/world/v1/spaces/{kipitid}/documents":     agent,
+	"GET /api/world/v1/spaces/{kipitid}/documents/{id}": agent,
 }
 
 // The social module's routes are all listed, so one it adds can't go unchecked.
@@ -131,7 +135,7 @@ func split(route string) (method, path string) {
 
 func path(pattern string) string {
 	return strings.NewReplacer("{id}", "01JDZ0000000000000000000ZZ", "{sid}", "01JDZ0000000000000000000ZX", "{group}", "admin",
-		"{user}", "01JDZ0000000000000000000ZY", "{space}", "01JDZ0000000000000000000ZW", "{code}", "NOSUCHCODE").Replace(pattern)
+		"{user}", "01JDZ0000000000000000000ZY", "{space}", "01JDZ0000000000000000000ZW", "{code}", "NOSUCHCODE", "{kipitid}", "nope").Replace(pattern)
 }
 
 // Signed out, only public routes answer; members are refused admin routes. Connected to kipitid and

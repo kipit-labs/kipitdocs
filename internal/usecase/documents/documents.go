@@ -58,14 +58,23 @@ func NewService(repo domain.DocumentRepository, files domain.FileStore, reader d
 
 // Add keeps the file r streams as a document me adds to space, titled after its name, and has it read.
 func (s *Service) Add(ctx context.Context, me, space, name string, r io.Reader) (domain.Document, error) {
-	d := domain.Document{ID: ids.New(), Title: titleOf(name), Tags: []string{}, Status: domain.Waiting, CreatedAt: s.clock.Now()}
+	d, had, err := s.add(ctx, me, space, name, r)
+	if had {
+		return domain.Document{}, domain.ErrDuplicate
+	}
+	return d, err
+}
+
+// add is Add; had says the space has the file already, in d.
+func (s *Service) add(ctx context.Context, me, space, name string, r io.Reader) (d domain.Document, had bool, err error) {
+	d = domain.Document{ID: ids.New(), Title: titleOf(name), Tags: []string{}, Status: domain.Waiting, CreatedAt: s.clock.Now()}
 	// Noted as no document's before it is written: whatever happens until AddDocument, the file goes.
 	if err := s.repo.AddLooseFile(ctx, d.ID, s.clock.Now().Add(unsentAfter)); err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, false, err
 	}
 	f, err := s.files.Save(ctx, d.ID, r)
 	if err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, false, err
 	}
 	d.Type, d.Size, d.Hash = f.Type, f.Size, f.Hash
 	if err := s.repo.AddDocument(ctx, me, space, d); domain.IsKind(err, domain.ErrConflict) {
@@ -73,17 +82,19 @@ func (s *Service) Add(ctx context.Context, me, space, name string, r io.Reader) 
 		// In the trash, it is wanted again.
 		id, err := s.repo.RestoreFile(ctx, space, f.Hash)
 		if domain.IsKind(err, domain.ErrNotFound) {
-			return domain.Document{}, domain.ErrDuplicate
+			d, err := s.repo.GetFile(ctx, space, f.Hash)
+			return d, err == nil, err
 		} else if err != nil {
-			return domain.Document{}, err
+			return domain.Document{}, false, err
 		}
 		s.poke()
-		return s.repo.GetDocument(ctx, space, id)
+		d, err := s.repo.GetDocument(ctx, space, id)
+		return d, false, err
 	} else if err != nil {
-		return domain.Document{}, err
+		return domain.Document{}, false, err
 	}
 	s.poke()
-	return d, nil
+	return d, false, nil
 }
 
 // titleOf is the title a file's name gives, without its extension.

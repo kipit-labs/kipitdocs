@@ -281,6 +281,13 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 		services.Picture = puller.Picture
 		services.Theme = puller.Theme
 		services.Kipitid = true
+		services.Person = func(ctx context.Context, subject string) (domain.User, error) {
+			id, err := st.People(cfg.OIDCIssuer).UserID(ctx, subject)
+			if err != nil {
+				return domain.User{}, err
+			}
+			return st.GetUser(ctx, id)
+		}
 		services.Spaces.Connect(puller.Spaces())
 		go func() {
 			if err := app.sync(ctx); err != nil && ctx.Err() == nil {

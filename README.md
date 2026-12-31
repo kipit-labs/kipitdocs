@@ -167,6 +167,14 @@ alone, it has its own.
 
 Once kipitid's sync wrote its database, kipitdocs starts connected to kipitid only, until it leaves it.
 
+### Other kipit apps
+
+Connected to kipitid, a kipit app such as kipitogether can show a shared space's documents and add one to it, once an
+admin lets it at kipitid (Sign-in › Manage apps › "Use other apps": *See*, or *See and change*). It asks with a pass, signed
+by kipitid for one person, kipitdocs and 5 minutes, and gets no more than that person could see or do here: a space they
+aren't in is `404`, a viewer adds nothing, someone banned is refused, and nobody's own documents are ever in reach. It gets
+the text read in a document, not its file. The log says which app added one.
+
 ### Leaving kipitid
 
 One command takes kipitdocs off kipitid and keeps everyone's account with their documents. It asks kipitid nothing, so it works once
@@ -280,6 +288,10 @@ tags, rules and trash names a shared space, one's own without it. A space, docum
 | GET | `/api/documents/{id}/shares` | session | The friends its owner shares it with. |
 | PUT DELETE | `/api/documents/{id}/shares/{user}` | session | Shares it with a friend, `{role}` (`viewer` or `editor`); stops. |
 | POST | `/api/documents/{id}/move` | session | Moves it to `{space}`, one's own for `""`; out of a shared one, for its owners. |
+| GET | `/api/world/v1/app` | none | Connected to kipitid only, as the rest of `/api/world/v1`: `{"app": "kipitdocs"}`, for a kipit app that knows this one by its client id alone. |
+| GET | `/api/world/v1/spaces/{kipitid}/documents` | [pass](#other-kipit-apps) | A shared space by its id at kipitid: `{space, canAdd, documents, more}`, the first 50; `space` is its id here, a document `{id, title, type, date, status}`. |
+| POST | `/api/world/v1/spaces/{kipitid}/documents` | pass, to write | Adds the file in the body, called `?name=` → `201`: the document. One the space already has is answered, not added twice. |
+| GET | `/api/world/v1/spaces/{kipitid}/documents/{id}` | pass | The document with its `text`, up to 20,000 characters, once `status` is `read`. |
 | GET POST | `/api/spaces` | session | One's spaces and role in each, `linked` for kipitid's and `waiting` for one made in another kipit app and not used here yet; makes a shared one: `{name}`. |
 | PATCH DELETE | `/api/spaces/{space}` | session | Renames it; deletes it with its documents. For its owners. |
 | POST | `/api/spaces/{space}/start` | session | An editor uses here a space made in another app: it no longer waits. Its first document does too. |
