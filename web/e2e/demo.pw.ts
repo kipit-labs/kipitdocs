@@ -80,6 +80,8 @@ test("a picture opens in a tab of its own, and the account says what the demo la
   await expect(await tab).toHaveURL(/^blob:/);
   await page.goto("settings");
   await expect(page.getByText("In this demo, the account goes with the tab")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Not in the demo: a passkey would stay")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a passkey" })).toBeDisabled();
 });
 
 test("what can't be read says so", async ({ page }) => {
