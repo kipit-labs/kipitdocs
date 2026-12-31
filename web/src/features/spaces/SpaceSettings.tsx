@@ -19,7 +19,7 @@ import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 
 import { TopBar } from "@/features/layout/TopBar";
 import { api } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useFriendsOn, useMe } from "@/lib/auth";
 
 import { useSpace } from "./useSpace";
 
@@ -29,6 +29,7 @@ export function SpaceSettings() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const me = useMe();
+  const connectable = useFriendsOn();
   const { id, base, space, owns } = useSpace();
   const members = useQuery({ queryKey: ["spaces", id, "members"], queryFn: () => api.members(id) }).data;
   const out = {
@@ -37,6 +38,7 @@ export function SpaceSettings() {
   };
   const leave = useMutation({ mutationFn: () => api.removeMember(id, me.id), ...out });
   const destroy = useMutation({ mutationFn: () => api.deleteSpace(id), ...out });
+  const connect = useMutation({ mutationFn: () => api.connectSpace(id), onSettled: out.onSettled });
   // Alone, leaving would delete it: that says so.
   const mayLeave = !!members && members.length > 1;
   return (
@@ -51,6 +53,23 @@ export function SpaceSettings() {
               <SettingRow label={t("spaces.name")} value={space.name}>
                 {owns && <Rename id={id} name={space.name} />}
               </SettingRow>
+              {space.linked && <SettingRow label={t("spaces.linked")} hint={t("spaces.linkedHint")} />}
+              {!space.linked && connectable && owns && (
+                <SettingRow label={t("spaces.linked")} hint={t("spaces.connectHint")}>
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="outline" loading={connect.isPending}>
+                        {t("spaces.connect")}
+                      </Button>
+                    }
+                    title={t("spaces.connectTitle", { name: space.name })}
+                    description={t("spaces.connectHint")}
+                    confirmLabel={t("spaces.connect")}
+                    cancelLabel={t("documents.cancel")}
+                    onConfirm={() => connect.mutate()}
+                  />
+                </SettingRow>
+              )}
             </SettingsGroup>
             {(mayLeave || owns) && (
               <SettingsGroup>
@@ -71,7 +90,7 @@ export function SpaceSettings() {
                   </SettingRow>
                 )}
                 {owns && (
-                  <SettingRow label={t("spaces.deleteLabel")} hint={t("spaces.deleteShort")}>
+                  <SettingRow label={t("spaces.deleteLabel")} hint={t(space.linked ? "spaces.deleteLinkedShort" : "spaces.deleteShort")}>
                     <ConfirmDialog
                       trigger={
                         <Button variant="destructive" loading={destroy.isPending}>
@@ -79,7 +98,7 @@ export function SpaceSettings() {
                         </Button>
                       }
                       title={t("spaces.deleteTitle", { name: space.name })}
-                      description={t("spaces.deleteHint")}
+                      description={t(space.linked ? "spaces.deleteLinkedHint" : "spaces.deleteHint")}
                       confirmLabel={t("spaces.delete")}
                       cancelLabel={t("documents.cancel")}
                       typeToConfirm={space.name}

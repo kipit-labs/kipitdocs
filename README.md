@@ -153,6 +153,14 @@ Only what someone adds or moves there is in it. Members stay when friendships en
 stays when they leave or delete their account; the last owner to go leaves the space to an editor, and the last member
 takes it along with its documents. A document there says who added it, while they have an account.
 
+Connected to kipitid (0.15.0 or later), shared spaces are its own too: one made here by someone linked to kipitid is there
+for every kipit app, with the same name and members, and changes in one app show in the others. **Whoever joins it in
+another app sees its documents here.** The documents, tags and rules stay kipitdocs's. One made in another app waits under
+*New space* until someone who may add documents uses it here. Spaces from before stay kipitdocs's own: an owner connects one
+in its *Settings*, once everyone in it is their friend, and no document changes. At kipitid the last owner makes someone
+else one before leaving, and deleting an account here doesn't take the person out. Deleting a space deletes its documents here and the space in every
+app, each keeping what it has in it; deleted in another app, it stays here as kipitdocs's own.
+
 kipitdocs can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitdocs, in Admin › Apps at
 kipitid, gives it the colours, corners, font and density set there, within 5 minutes and at the next page load. Off, or
 alone, it has its own.
@@ -180,6 +188,9 @@ kipitid is gone.
    new link. The admin pages need a second factor made here: see `KIPITDOCS_SECRET_KEY`.
 5. On **People**, those marked *Pending* have no way in yet: *Password link* makes theirs. Someone who had never signed
    in here types their email with it. Everyone in kipitid is listed: give a link only to who should get in.
+
+The shared spaces kipitid held become kipitdocs's own, with everyone in them, but for those never used here. Coming back
+doesn't connect them again.
 
 Everyone who signed in at kipitid is signed out. kipitid's other admins become members, and its bans are kipitdocs's, for an admin to lift. A command
 refused or interrupted changes nothing.
@@ -269,8 +280,10 @@ tags, rules and trash names a shared space, one's own without it. A space, docum
 | GET | `/api/documents/{id}/shares` | session | The friends its owner shares it with. |
 | PUT DELETE | `/api/documents/{id}/shares/{user}` | session | Shares it with a friend, `{role}` (`viewer` or `editor`); stops. |
 | POST | `/api/documents/{id}/move` | session | Moves it to `{space}`, one's own for `""`; out of a shared one, for its owners. |
-| GET POST | `/api/spaces` | session | One's spaces and role in each; makes a shared one: `{name}`. |
+| GET POST | `/api/spaces` | session | One's spaces and role in each, `linked` for kipitid's and `waiting` for one made in another kipit app and not used here yet; makes a shared one: `{name}`. |
 | PATCH DELETE | `/api/spaces/{space}` | session | Renames it; deletes it with its documents. For its owners. |
+| POST | `/api/spaces/{space}/start` | session | An editor uses here a space made in another app: it no longer waits. Its first document does too. |
+| POST | `/api/spaces/{space}/connect` | session | An owner makes a space of kipitdocs's own one of kipitid's, with the people in it, friends of theirs (`not_friend`); `space_needs_kipitid` when they aren't linked to it, or alone. |
 | GET | `/api/spaces/{space}/members` | session | Its members and their roles. |
 | PUT DELETE | `/api/spaces/{space}/members/{user}` | session | Adds a friend or changes a `{role}`; removes a member, or leaves. |
 | | `/api/social/…` | session | Friends, requests and blocks (`socialhttp`), connected to kipitid. |

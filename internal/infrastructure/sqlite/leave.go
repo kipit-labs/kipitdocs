@@ -23,7 +23,7 @@ func (s *Store) Left(ctx context.Context) (bool, error) {
 	return issuer != "", err
 }
 
-// Leave takes the app off kipitid, as accounts.Kipitid says. Friendships and blocks stay as they are; the pictures,
+// Leave takes the app off kipitid, as accounts.Kipitid says. kipitid's spaces become the app's own. Friendships and blocks stay as they are; the pictures,
 // which kipitid serves, and the avatar ids, its subjects, go. The AI agents of those kipitid signed in are disconnected, as
 // they are signed out.
 func (s *Store) Leave(ctx context.Context, issuer, adminID string) error {
@@ -58,6 +58,9 @@ func (s *Store) Leave(ctx context.Context, issuer, adminID string) error {
 			if err := replacePerson(ctx, tx, b.Person, b.Account); err != nil {
 				return err
 			}
+		}
+		if err := unlinkSpaces(ctx, tx, "kipitid_space IS NOT NULL"); err != nil {
+			return err
 		}
 		const theirs = "(SELECT user_id FROM identities WHERE issuer = ?)"
 		for _, q := range []*bun.RawQuery{

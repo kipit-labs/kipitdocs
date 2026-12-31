@@ -19,6 +19,12 @@ type Space struct {
 	Personal bool   `json:"personal"`
 	// Role is the reader's in it.
 	Role Role `json:"role"`
+	// Kipitid is the id of the space of kipitid's it is this app's part of, "" for one of the app's own; Linked is whether
+	// it has one: its name and members are the same in every kipit app.
+	Kipitid string `json:"-"`
+	Linked  bool   `json:"linked,omitempty"`
+	// Waiting is a space made in another kipit app and not used here yet.
+	Waiting bool `json:"waiting,omitempty"`
 }
 
 // Can is ErrRole unless the reader's role in the space is at least least.
@@ -42,7 +48,8 @@ type SpaceRepository interface {
 
 	// The rest is of shared spaces alone: a person's own is ErrNotFound.
 
-	// CreateSpace makes a shared space with user as its owner.
+	// CreateSpace makes a shared space with user as its owner. Made for a space of kipitid's, it takes the place of the one
+	// its sync made.
 	CreateSpace(ctx context.Context, user string, s Space, at time.Time) error
 	RenameSpace(ctx context.Context, id, name string) error
 	// DeleteSpace deletes it with its documents.
@@ -53,4 +60,10 @@ type SpaceRepository interface {
 	PutMember(ctx context.Context, by, id, user string, role Role) error
 	// RemoveMember also ends the space with its last member, and makes someone else the owner after the last one.
 	RemoveMember(ctx context.Context, id, user string) error
+	// StartSpace has a space made in another app used here.
+	StartSpace(ctx context.Context, id string) error
+	// LinkSpace makes a space of the app's own its part of kipitid's, in place of the one its sync made.
+	LinkSpace(ctx context.Context, id, kipitid string) error
+	// OnKipitid is whether the user's account is linked to kipitid.
+	OnKipitid(ctx context.Context, user string) (bool, error)
 }

@@ -56,7 +56,10 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
 - Connected to kipitid, its sync is the only writer of what kipitid owns: a linked account's name and language, bans,
   sign-outs, deletions. Deleting an account deletes its own space with all its documents in the same
   transaction; what it added to shared spaces stays with the members left, and goes with the last (triggers in
-  `00007_spaces.sql`).
+  `00007_spaces.sql`, `00009_kipitid_spaces.sql`).
+- A shared space can be kipitid's (`spaces.kipitid_space`, NULL for the app's own): kipitid says its name, members and
+  roles, written there by `spaces.Service` (`client.Spaces`) and brought by the sync (`sqlite.SyncedSpaces`); its
+  documents, tags and rules are kipitdocs's. Two spaces are never merged.
 - Sign-up is invite-only unless the hoster sets `KIPITDOCS_REGISTRATION_ENABLED`. The first account always needs the
   setup token.
 - The website's demo is this server built for WebAssembly (`cmd/kipitdocs/demo_js.go`, `web/src/demo`): everything `wire()`

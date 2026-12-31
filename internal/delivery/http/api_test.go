@@ -20,6 +20,7 @@ import (
 	"github.com/kipit-labs/kipitid/accounts/accountstest"
 	"github.com/kipit-labs/kipitid/accounts/passkeys"
 	"github.com/kipit-labs/kipitid/accounts/security"
+	kipitidspaces "github.com/kipit-labs/kipitid/social/spaces"
 
 	"github.com/kipit-labs/kipitdocs/internal/config"
 	"github.com/kipit-labs/kipitdocs/internal/domain"
@@ -194,7 +195,11 @@ func TestErrorCodesTranslated(t *testing.T) {
 		if err := json.Unmarshal(raw, &cat); err != nil {
 			t.Fatalf("%s.json: %v", lang, err)
 		}
-		for _, c := range slices.Concat(domain.Codes, apiCodes) {
+		codes := slices.Concat(domain.Codes, apiCodes)
+		for _, e := range kipitidspaces.Errors { // kipitid's, of the spaces it holds
+			codes = append(codes, e.Code)
+		}
+		for _, c := range codes {
 			if cat.Errors[c] == "" {
 				t.Errorf("%s.json: missing errors.%s", lang, c)
 			}

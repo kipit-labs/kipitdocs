@@ -85,6 +85,8 @@ var ownRoutes = map[string]access{
 	"POST /api/spaces":                          member,
 	"PATCH /api/spaces/{space}":                 member,
 	"DELETE /api/spaces/{space}":                member,
+	"POST /api/spaces/{space}/start":            member,
+	"POST /api/spaces/{space}/connect":          member,
 	"GET /api/spaces/{space}/members":           member,
 	"PUT /api/spaces/{space}/members/{user}":    member,
 	"DELETE /api/spaces/{space}/members/{user}": member,

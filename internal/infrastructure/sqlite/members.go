@@ -69,7 +69,8 @@ func (s *Store) SettleLink(ctx context.Context, id string) error {
 }
 
 // LeaveUser deletes the user, which every table with a user column cascades, and makes them again as kipitid's
-// person, with their identity, friendships and blocks, kipitid's too: what they had on kipitdocs goes. An account with no
+// person, with their identity, friendships, blocks and places in kipitid's spaces, kipitid's too: what they had on
+// kipitdocs goes. An account with no
 // identity, or only one kept from a kipitid the app left, is only deleted. One transaction reads the identities and
 // decides, so a link at the same time can't turn a leave into a deletion. ErrConflict for the last admin
 // (keepsAdmin).
@@ -98,6 +99,10 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 		if err := tx.NewSelect().Model(&bs).Where("? IN (blocker_id, blocked_id)", id).Scan(ctx); err != nil {
 			return mapErr(err)
 		}
+		places, err := kipitidPlaces(ctx, tx, id)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", id).Exec(ctx); err != nil || len(is) == 0 {
 			return mapErr(err)
 		}
@@ -108,6 +113,9 @@ func (s *Store) LeaveUser(ctx context.Context, id string) error {
 		}
 		if _, err := tx.NewInsert().Model(&is).Exec(ctx); err != nil {
 			return mapErr(err)
+		}
+		if err := putPlaces(ctx, tx, id, places); err != nil {
+			return err
 		}
 		if len(fs) > 0 {
 			if _, err := tx.NewInsert().Model(&fs).Exec(ctx); err != nil {

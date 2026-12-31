@@ -151,7 +151,11 @@
     "duplicate_in_space": "Cet espace a déjà ce fichier, peut-être dans sa corbeille.",
     "invalid_space_name": "Le nom d'un espace fait 1 à 60 caractères.",
     "invalid_member_role": "Choisissez propriétaire, peut modifier ou peut voir.",
-    "last_space_owner": "Un espace a besoin d'un propriétaire : nommez-en d'abord un autre."
+    "last_space_owner": "Un espace a besoin d'un propriétaire : nommez-en d'abord un autre.",
+    "space_needs_kipitid": "Liez d'abord votre compte à kipitid.",
+    "invalid_space_kind": "Choisissez à quoi sert l'espace.",
+    "invalid_space_dates": "Donnez un premier et un dernier jour, dans l'ordre, ou aucun.",
+    "space_full": "Un espace a {{max}} membres au plus."
   },
   "friends": {
     "requests_one": "{{count}} demande",
@@ -230,6 +234,17 @@
     "rename": "Renommer l'espace",
     "save": "Enregistrer",
     "deleteLabel": "Supprimer",
-    "deleteShort": "Ses documents disparaissent pour tout le monde."
+    "deleteShort": "Ses documents disparaissent pour tout le monde.",
+    "waiting": "Créés dans une autre app kipit",
+    "waitingHint": "Utilisez-en un ici : les mêmes personnes, avec les papiers gardés dans kipitdocs.",
+    "use": "Utiliser {{name}}",
+    "useIt": "Utiliser",
+    "linked": "Dans toutes les apps kipit",
+    "linkedHint": "Son nom et ses membres sont les mêmes dans toutes : qui le rejoint dans une autre app voit ses documents ici.",
+    "connect": "Connecter",
+    "connectTitle": "Connecter « {{name}} » ?",
+    "connectHint": "En fait un espace de toutes les apps kipit, avec les mêmes personnes, qui doivent être vos amis. Ses documents ne changent pas, et qui le rejoint dans une autre app les verra.",
+    "deleteLinkedShort": "Ses documents disparaissent pour tous, et l'espace de toutes les apps kipit.",
+    "deleteLinkedHint": "Tous ses documents sont supprimés définitivement, pour tout le monde, y compris ceux ajoutés par d'autres. L'espace disparaît aussi des autres apps kipit : chacune garde ce qu'elle y a."
   }
 }

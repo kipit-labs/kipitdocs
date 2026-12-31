@@ -12,7 +12,8 @@ import (
 var _ domain.SpaceRepository = (*Store)(nil)
 
 // mySpaces are the spaces of user, its argument, with their role in each.
-const mySpaces = `SELECT s.id, s.name, s.owner_id IS NOT NULL AS personal, m.role FROM spaces AS s
+const mySpaces = `SELECT s.id, s.name, s.owner_id IS NOT NULL AS personal, s.waiting,
+	coalesce(s.kipitid_space, '') AS kipitid, s.kipitid_space IS NOT NULL AS linked, m.role FROM spaces AS s
 	JOIN space_members AS m ON m.space_id = s.id AND m.user_id = ?`
 
 func (s *Store) ListSpaces(ctx context.Context, user string) ([]domain.Space, error) {
@@ -35,7 +36,11 @@ func (s *Store) SpaceOf(ctx context.Context, user, document string) (domain.Spac
 
 func (s *Store) CreateSpace(ctx context.Context, user string, sp domain.Space, at time.Time) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewRaw("INSERT INTO spaces (id, name, created_at) VALUES (?, ?, ?)", sp.ID, sp.Name, stamp(at)).Exec(ctx); err != nil {
+		if err := dropCopy(ctx, tx, sp.Kipitid); err != nil {
+			return err
+		}
+		if _, err := tx.NewRaw("INSERT INTO spaces (id, name, created_at, kipitid_space) VALUES (?, ?, ?, nullif(?, ''))", sp.ID, sp.Name, stamp(at), sp.Kipitid).
+			Exec(ctx); err != nil {
 			return mapErr(err)
 		}
 		_, err := tx.NewRaw("INSERT INTO space_members (space_id, user_id, role, created_at) VALUES (?, ?, ?, ?)",
