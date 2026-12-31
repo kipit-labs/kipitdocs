@@ -17,6 +17,8 @@ const (
 var (
 	// ErrRole is something the person's role doesn't allow.
 	ErrRole = Coded(ErrForbidden, "forbidden_role", "your role doesn't allow it")
+	// ErrNotFriend is the same for someone who isn't a friend and for nobody: it tells no one who has an account.
+	ErrNotFriend = Coded(ErrInvalid, "not_friend", "you share with friends only")
 	// ErrFriendsNeedKipitid is a friend asked for who has no account at kipitid.
 	ErrFriendsNeedKipitid = Coded(ErrConflict, "friends_need_kipitid", "only accounts linked to kipitid can be friends")
 )
@@ -24,7 +26,7 @@ var (
 // Person is what others see of an account.
 type Person = social.Person
 
-// Share is a friend a document is shared with.
+// Share is a person something is shared with.
 type Share struct {
 	User Person `json:"user"`
 	Role Role   `json:"role"`
@@ -36,7 +38,7 @@ type Shared struct {
 	Role Role   `json:"role"`
 }
 
-// ShareRepository keeps who a document is shared with. A share holds while the two are friends and the document is out
+// ShareRepository keeps who a document of a person's own space is shared with. A share holds while the two are friends and the document is out
 // of the trash.
 type ShareRepository interface {
 	// GetShared is the document id shared with user, without its owner's tags; ErrNotFound when none is.

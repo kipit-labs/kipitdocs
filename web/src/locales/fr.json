@@ -20,7 +20,8 @@
     "tagRules": "Étiquettes automatiques",
     "trash": "Corbeille",
     "shared": "Partagés",
-    "friends": "Amis"
+    "friends": "Amis",
+    "members": "Membres"
   },
   "install": {
     "title": "Installer kipitdocs",
@@ -120,7 +121,7 @@
   },
   "settings": {
     "theme": "Thème",
-    "private": "Vos documents ne sont visibles que par vous, et par les amis avec qui vous en partagez un : même les administrateurs ne les voient pas dans l'app."
+    "private": "Vos documents ne sont visibles que par vous, par les amis avec qui vous en partagez un, et par les membres d'un espace où vous le mettez : même les administrateurs ne les voient pas dans l'app."
   },
   "errors": {
     "generic": "Une erreur est survenue",
@@ -136,10 +137,14 @@
     "invalid_date": "Cette date n'est pas valide.",
     "invalid_tags": "Un document a 20 étiquettes au plus, de 40 caractères au plus.",
     "invalid_tag_rule": "Une règle a besoin de mots (100 caractères au plus) et d'une étiquette (40 au plus). Il y a 100 règles au plus.",
-    "forbidden_role": "Vous ne pouvez pas modifier ceci : quelqu'un d'autre le partage avec vous.",
+    "forbidden_role": "Votre rôle ici ne le permet pas.",
     "friends_need_kipitid": "Seules les personnes qui se connectent avec kipitid peuvent être amies.",
     "invalid_role": "Choisissez ce que la personne peut faire : voir ou modifier.",
-    "not_friend": "Vous ne pouvez partager qu'avec vos amis."
+    "not_friend": "Vous ne pouvez partager qu'avec vos amis.",
+    "duplicate_in_space": "Cet espace a déjà ce fichier, peut-être dans sa corbeille.",
+    "invalid_space_name": "Le nom d'un espace fait 1 à 60 caractères.",
+    "invalid_member_role": "Choisissez propriétaire, peut modifier ou peut voir.",
+    "last_space_owner": "Un espace a besoin d'un propriétaire : nommez-en d'abord un autre."
   },
   "friends": {
     "requests_one": "{{count}} demande",
@@ -168,8 +173,6 @@
     "title": "Partagé avec",
     "hint": "Vos étiquettes restent à vous : vos amis ne les voient pas.",
     "add": "Partager avec un ami",
-    "viewer": "Peut voir",
-    "editor": "Peut modifier",
     "roleOf": "Ce que {{name}} peut faire",
     "stop": "Ne plus partager avec {{name}}",
     "noFriends": "Vous n'avez pas encore d'amis ici.",
@@ -179,5 +182,36 @@
     "by": "Partagé par {{name}}",
     "owner": "Partagé par",
     "dated": "Daté du {{date}}"
+  },
+  "spaces": {
+    "personal": "Mes documents",
+    "switch": "Espace : {{name}}. Changer d'espace",
+    "new": "Nouvel espace",
+    "newHint": "Des papiers que vous gardez à plusieurs, comme ceux d'un foyer. Vos propres documents restent à vous.",
+    "name": "Nom",
+    "create": "Créer",
+    "space": "Espace",
+    "owner": "Propriétaire",
+    "editor": "Peut modifier",
+    "viewer": "Peut voir",
+    "empty": "Rien ici pour l'instant",
+    "membersHint": "Chacun ici voit tous les documents de l'espace. Qui peut modifier les ajoute, les change et les supprime ; les propriétaires gèrent aussi les membres et sortent des documents.",
+    "add": "Ajouter un ami",
+    "remove": "Retirer {{name}}",
+    "leave": "Quitter",
+    "leaveTitle": "Quitter « {{name}} » ?",
+    "leaveHint": "Vous ne verrez plus ses documents. Ceux que vous avez ajoutés y restent.",
+    "delete": "Supprimer l'espace",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteHint": "Tous ses documents sont supprimés définitivement, pour tout le monde, y compris ceux que d'autres ont ajoutés.",
+    "typeName": "Tapez « {{name}} » pour confirmer",
+    "moveTo": "Déplacer vers un autre espace",
+    "move": "Déplacer",
+    "moveTitle": "Déplacer « {{title}} » vers {{name}} ?",
+    "moveIn": "Visible ensuite par {{names}}, avec ses étiquettes.",
+    "moveUnshares": "Il n'est plus partagé à part avec des amis.",
+    "moveInAlone": "Personne d'autre n'y est pour l'instant : qui rejoindra l'espace le verra, avec ses étiquettes.",
+    "moveOut": "Les autres membres de {{name}} ne le voient plus.",
+    "moved": "Déplacé vers {{name}}"
   }
 }

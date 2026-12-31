@@ -1,42 +1,9 @@
-import { DatabaseSync } from "node:sqlite";
-import type { Page } from "@playwright/test";
-
 import { expect, home, join, navTo, test } from "./fixtures";
+import { befriend, connected, idOf, link, pick } from "./friends";
 
-// Sharing between two people, on the real server. The provider here (e2e/oidc.mjs) keeps no friends: the app is told it
-// is connected to a kipitid, whose answers stand in, and the friendship is put in the database as its sync would.
-// cmd/kipitdocs's journeys test that side.
+// Sharing a document between two people, on the real server (e2e/friends.ts).
 
 test.use({ serviceWorkers: "block" }); // it would answer the requests page.route changes
-
-const link = (page: Page, name: string | RegExp) => page.getByRole("link", { name }).filter({ visible: true });
-
-const idOf = async (page: Page): Promise<string> => (await (await page.request.get("/api/auth/state")).json()).user.id;
-
-function befriend(...ids: [string, string]) {
-  const [a, b] = ids.sort();
-  const db = new DatabaseSync("e2e-data/kipitdocs.db", { timeout: 5000 });
-  const now = new Date().toISOString();
-  db.prepare("INSERT INTO friendships (user_a, user_b, requested_by, created_at, accepted_at) VALUES (?, ?, ?, ?, ?)").run(a, b, a, now, now);
-  db.close();
-}
-
-/** Has page's app connected to a kipitid, with these friends. */
-async function connected(page: Page, friends: { id: string; name: string }[]) {
-  await page.route("**/api/auth/state", async (route) => {
-    const res = await route.fetch();
-    await route.fulfill({ response: res, json: { ...(await res.json()), account: "https://id.example.com/account" } });
-  });
-  await page.route("**/api/social/connections", (route) => route.fulfill({ json: { friends, incoming: [], outgoing: [] } }));
-  await page.route("**/api/social/blocks", (route) => route.fulfill({ json: [] }));
-  await page.reload();
-  await expect(home(page)).toBeVisible();
-}
-
-async function pick(page: Page, field: string, option: string) {
-  await page.getByRole("combobox", { name: field }).click();
-  await page.getByRole("option", { name: option }).click();
-}
 
 test("a document is shared with a friend to view, then to edit, then no more", async ({ page, account: _, stranger: bo, baseURL }) => {
   await join(bo, baseURL, "Bo");

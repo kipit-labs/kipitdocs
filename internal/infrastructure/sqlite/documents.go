@@ -17,7 +17,7 @@ type documentRow struct {
 
 	Seq       int64  `bun:"seq,pk,autoincrement"`
 	ID        string `bun:"id"`
-	OwnerID   string
+	SpaceID   string
 	Title     string
 	Type      string
 	Size      int64
@@ -53,16 +53,16 @@ func (r documentRow) domain() domain.Document {
 	}
 	var shared *domain.Shared
 	if r.ShareRole != "" {
-		shared = &domain.Shared{By: domain.Person{ID: r.OwnerID, Name: r.ByName, Picture: r.ByPicture, AvatarID: r.ByAvatarID}, Role: r.ShareRole}
+		shared = &domain.Shared{By: domain.Person{ID: r.SpaceID, Name: r.ByName, Picture: r.ByPicture, AvatarID: r.ByAvatarID}, Role: r.ShareRole}
 	}
 	return domain.Document{ID: r.ID, Title: r.Title, Type: r.Type, Size: r.Size, Pages: r.Pages, Date: r.Date, Tags: tags,
 		Status: r.Status, Thumb: r.Thumb, CreatedAt: r.CreatedAt, Sorted: r.Sorted, DeletedAt: r.DeletedAt, Snippet: r.Snippet, Text: r.Text, Hash: r.Hash,
 		Shared: shared}
 }
 
-func (s *Store) AddDocument(ctx context.Context, owner string, d domain.Document) error {
+func (s *Store) AddDocument(ctx context.Context, space string, d domain.Document) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		row := documentRow{ID: d.ID, OwnerID: owner, Title: d.Title, Type: d.Type, Size: d.Size, Date: d.Date, Status: d.Status,
+		row := documentRow{ID: d.ID, SpaceID: space, Title: d.Title, Type: d.Type, Size: d.Size, Date: d.Date, Status: d.Status,
 			Hash: d.Hash, CreatedAt: stamp(d.CreatedAt)}
 		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 			return mapErr(err)
@@ -76,22 +76,22 @@ const toSort = `d.deleted_at IS NULL AND d.sorted = 0 AND d.status != 'waiting'
 
 var views = map[domain.View]string{domain.Kept: "d.deleted_at IS NULL", domain.ToSort: toSort, domain.Trash: "d.deleted_at IS NOT NULL"}
 
-func (s *Store) CountDocuments(ctx context.Context, owner string) (domain.Counts, error) {
+func (s *Store) CountDocuments(ctx context.Context, space string) (domain.Counts, error) {
 	var c domain.Counts
 	err := s.db.NewRaw("SELECT count(*) FILTER (WHERE "+toSort+"), count(*) FILTER (WHERE d.deleted_at IS NULL AND d.status = 'waiting')"+
-		" FROM documents AS d WHERE d.owner_id = ?", owner).Scan(ctx, &c.ToSort, &c.Waiting)
+		" FROM documents AS d WHERE d.space_id = ?", space).Scan(ctx, &c.ToSort, &c.Waiting)
 	return c, mapErr(err)
 }
 
 func byName(q *bun.SelectQuery) *bun.SelectQuery { return q.OrderExpr("lower(t.name)") }
 
-func (s *Store) ListDocuments(ctx context.Context, owner string, f domain.DocumentFilter) ([]domain.Document, error) {
+func (s *Store) ListDocuments(ctx context.Context, space string, f domain.DocumentFilter) ([]domain.Document, error) {
 	var rows []documentRow
 	q := s.db.NewSelect().Model(&rows).ExcludeColumn("text")
 	if f.View == domain.SharedWithMe {
-		q = sharedWith(q, owner)
+		q = sharedWith(q, space) // a person's own space has their id
 	} else {
-		q = q.Relation("Tags", byName).Where("d.owner_id = ?", owner).Where(views[f.View])
+		q = q.Relation("Tags", byName).Where("d.space_id = ?", space).Where(views[f.View])
 	}
 	if len(f.Words) > 0 {
 		terms := make([]string, len(f.Words))
@@ -118,16 +118,16 @@ func (s *Store) ListDocuments(ctx context.Context, owner string, f domain.Docume
 	return out, mapErr(err)
 }
 
-func (s *Store) GetDocument(ctx context.Context, owner, id string) (domain.Document, error) {
+func (s *Store) GetDocument(ctx context.Context, space, id string) (domain.Document, error) {
 	var r documentRow
-	err := s.db.NewSelect().Model(&r).Relation("Tags", byName).Where("d.id = ? AND d.owner_id = ?", id, owner).Scan(ctx)
+	err := s.db.NewSelect().Model(&r).Relation("Tags", byName).Where("d.id = ? AND d.space_id = ?", id, space).Scan(ctx)
 	return r.domain(), mapErr(err)
 }
 
-func (s *Store) EditDocument(ctx context.Context, owner string, d domain.Document) error {
+func (s *Store) EditDocument(ctx context.Context, space string, d domain.Document) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if err := affected(tx.NewUpdate().Model((*documentRow)(nil)).Set("title = ?, date = ?, sorted = ?", d.Title, d.Date, d.Sorted).
-			Where("id = ? AND owner_id = ?", d.ID, owner).Exec(ctx)); err != nil {
+			Where("id = ? AND space_id = ?", d.ID, space).Exec(ctx)); err != nil {
 			return err
 		}
 		if _, err := tx.NewDelete().Model((*tagRow)(nil)).Where("document_id = ?", d.ID).Exec(ctx); err != nil || len(d.Tags) == 0 {
@@ -142,25 +142,25 @@ func (s *Store) EditDocument(ctx context.Context, owner string, d domain.Documen
 	})
 }
 
-func (s *Store) TrashDocument(ctx context.Context, owner, id string) error {
+func (s *Store) TrashDocument(ctx context.Context, space, id string) error {
 	return affected(s.db.NewUpdate().Model((*documentRow)(nil)).Set("deleted_at = ?", now()).
-		Where("id = ? AND owner_id = ? AND deleted_at IS NULL", id, owner).Exec(ctx))
+		Where("id = ? AND space_id = ? AND deleted_at IS NULL", id, space).Exec(ctx))
 }
 
-func (s *Store) RestoreDocument(ctx context.Context, owner, id string) error {
+func (s *Store) RestoreDocument(ctx context.Context, space, id string) error {
 	return affected(s.db.NewUpdate().Model((*documentRow)(nil)).Set("deleted_at = NULL").
-		Where("id = ? AND owner_id = ? AND deleted_at IS NOT NULL", id, owner).Exec(ctx))
+		Where("id = ? AND space_id = ? AND deleted_at IS NOT NULL", id, space).Exec(ctx))
 }
 
-func (s *Store) RestoreFile(ctx context.Context, owner, hash string) (string, error) {
+func (s *Store) RestoreFile(ctx context.Context, space, hash string) (string, error) {
 	var id string
-	err := s.db.NewRaw("UPDATE documents SET deleted_at = NULL WHERE owner_id = ? AND hash = ? AND deleted_at IS NOT NULL RETURNING id",
-		owner, hash).Scan(ctx, &id)
+	err := s.db.NewRaw("UPDATE documents SET deleted_at = NULL WHERE space_id = ? AND hash = ? AND deleted_at IS NOT NULL RETURNING id",
+		space, hash).Scan(ctx, &id)
 	return id, mapErr(err)
 }
 
-func (s *Store) DeleteTrashed(ctx context.Context, owner, id string) error {
-	q := s.db.NewDelete().Model((*documentRow)(nil)).Where("owner_id = ? AND deleted_at IS NOT NULL", owner)
+func (s *Store) DeleteTrashed(ctx context.Context, space, id string) error {
+	q := s.db.NewDelete().Model((*documentRow)(nil)).Where("space_id = ? AND deleted_at IS NOT NULL", space)
 	if id == "" {
 		_, err := q.Exec(ctx)
 		return mapErr(err)
@@ -173,10 +173,10 @@ func (s *Store) PurgeTrash(ctx context.Context, before time.Time) error {
 	return mapErr(err)
 }
 
-func (s *Store) ListTags(ctx context.Context, owner string) ([]domain.Tag, error) {
+func (s *Store) ListTags(ctx context.Context, space string) ([]domain.Tag, error) {
 	out := []domain.Tag{}
 	err := s.db.NewRaw(`SELECT t.name, count(*) AS count FROM document_tags AS t JOIN documents AS d ON d.id = t.document_id
-		WHERE d.owner_id = ? AND d.deleted_at IS NULL GROUP BY t.name ORDER BY lower(t.name)`, owner).Scan(ctx, &out)
+		WHERE d.space_id = ? AND d.deleted_at IS NULL GROUP BY t.name ORDER BY lower(t.name)`, space).Scan(ctx, &out)
 	return out, mapErr(err)
 }
 
@@ -188,7 +188,7 @@ func (s *Store) NextToRead(ctx context.Context) (domain.Document, error) {
 
 func (s *Store) SaveReading(ctx context.Context, id string, status domain.Status, r domain.Reading, found domain.Found) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		var owner string
+		var space string
 		q := tx.NewUpdate().Model((*documentRow)(nil)).Set("status = ?", status)
 		if status == domain.Failed { // what was read before stays: its file may be gone
 			q = q.Set("thumb = MAX(thumb, ?)", r.Thumb != nil)
@@ -198,10 +198,10 @@ func (s *Store) SaveReading(ctx context.Context, id string, status domain.Status
 		if err := q.
 			Set("title = CASE WHEN title = ? THEN ? ELSE title END", found.Was, found.Title).
 			Set("date = CASE WHEN date = '' THEN ? ELSE date END", found.Date).
-			Where("id = ?", id).Returning("owner_id").Scan(ctx, &owner); err != nil {
+			Where("id = ?", id).Returning("space_id").Scan(ctx, &space); err != nil {
 			return mapErr(err)
 		}
-		rules, err := tagRules(ctx, tx, owner)
+		rules, err := tagRules(ctx, tx, space)
 		if err != nil {
 			return err
 		}
@@ -214,9 +214,9 @@ func (s *Store) SaveReading(ctx context.Context, id string, status domain.Status
 	})
 }
 
-func (s *Store) ReadAgain(ctx context.Context, owner, id string) error {
+func (s *Store) ReadAgain(ctx context.Context, space, id string) error {
 	return affected(s.db.NewUpdate().Model((*documentRow)(nil)).Set("status = ?", domain.Waiting).
-		Where("id = ? AND owner_id = ?", id, owner).Exec(ctx))
+		Where("id = ? AND space_id = ?", id, space).Exec(ctx))
 }
 
 func (s *Store) AddLooseFile(ctx context.Context, id string, due time.Time) error {

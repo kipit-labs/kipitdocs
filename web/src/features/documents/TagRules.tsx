@@ -11,6 +11,7 @@ import { TagChip } from "@kipit-labs/kipitidy/tag-chips";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 
 import { TopBar } from "@/features/layout/TopBar";
+import { useSpace } from "@/features/spaces/useSpace";
 import { api, type TagRule } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
@@ -20,12 +21,13 @@ import { colorOf } from "./format";
 export function TagRules() {
   const { t } = useTranslation();
   const client = useQueryClient();
+  const { id: space } = useSpace();
   const [text, setText] = useState("");
   const [tag, setTag] = useState("");
-  const rules = useQuery({ queryKey: ["documents", "rules"], queryFn: api.tagRules });
-  const tags = useQuery({ queryKey: ["documents", "tags"], queryFn: api.tags }).data ?? [];
+  const rules = useQuery({ queryKey: ["documents", "rules", space], queryFn: () => api.tagRules(space) });
+  const tags = useQuery({ queryKey: ["documents", "tags", space], queryFn: () => api.tags(space) }).data ?? [];
   const add = useMutation({
-    mutationFn: () => api.addTagRule(text, tag),
+    mutationFn: () => api.addTagRule(space, text, tag),
     onSuccess: () => {
       setText("");
       setTag("");
@@ -91,9 +93,10 @@ export function TagRules() {
 function Rule({ rule }: { rule: TagRule }) {
   const { t } = useTranslation();
   const client = useQueryClient();
+  const { id: space } = useSpace();
   const onSuccess = () => client.invalidateQueries({ queryKey: ["documents"] });
-  const apply = useMutation({ mutationFn: () => api.applyTagRule(rule.id), onSuccess });
-  const remove = useMutation({ mutationFn: () => api.deleteTagRule(rule.id), onSuccess });
+  const apply = useMutation({ mutationFn: () => api.applyTagRule(space, rule.id), onSuccess });
+  const remove = useMutation({ mutationFn: () => api.deleteTagRule(space, rule.id), onSuccess });
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
       <span className="min-w-0 wrap-anywhere">{t("rules.quoted", { text: rule.text })}</span>

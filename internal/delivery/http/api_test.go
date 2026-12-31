@@ -27,6 +27,7 @@ import (
 	"github.com/kipit-labs/kipitdocs/internal/infrastructure/files"
 	"github.com/kipit-labs/kipitdocs/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/documents"
+	"github.com/kipit-labs/kipitdocs/internal/usecase/spaces"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/users"
 )
 
@@ -70,7 +71,7 @@ func newAPIWith(t *testing.T, set func(*config.Config)) *API {
 	}
 	t.Cleanup(acc.Wait)
 	a := New(Services{Accounts: acc, Users: users.NewService(st, false),
-		Documents: documents.NewService(st, files.Dir(t.TempDir()), nil, domain.SystemClock{})}, cfg, log)
+		Documents: documents.NewService(st, files.Dir(t.TempDir()), nil, domain.SystemClock{}), Spaces: spaces.NewService(st, domain.SystemClock{})}, cfg, log)
 	apis.Store(a, wired{st, acc})
 	return a
 }

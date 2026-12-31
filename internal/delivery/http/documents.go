@@ -30,27 +30,39 @@ func (a *API) reply(w http.ResponseWriter, status int, v any, err error) {
 	}
 }
 
-// mountDocuments serves the signed-in person's documents, and to read or edit those shared with them: any other is a 404.
+// inSpace serves the space ?space= names, the person's own without it, to who may do there what needs at least least.
+func (a *API) inSpace(least domain.Role, h func(w http.ResponseWriter, r *http.Request, space string)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		space, err := a.spaces.Access(r.Context(), a.me(r).ID, r.URL.Query().Get("space"), least)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		h(w, r, space)
+	}
+}
+
+// mountDocuments serves the documents of the person's spaces, and those shared with them: any other is a 404.
 func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
-	mux.HandleFunc("GET /api/documents", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/documents", a.inSpace(domain.Viewer, func(w http.ResponseWriter, r *http.Request, space string) {
 		q := r.URL.Query()
 		offset, _ := strconv.Atoi(q.Get("offset"))
-		p, err := ds.List(r.Context(), a.me(r).ID, domain.View(q.Get("view")), q.Get("q"), q.Get("tag"), offset)
+		p, err := ds.List(r.Context(), space, domain.View(q.Get("view")), q.Get("q"), q.Get("tag"), offset)
 		a.reply(w, http.StatusOK, p, err)
-	})
+	}))
 	// The body is the file itself, ?name= what it is called.
-	mux.HandleFunc("POST /api/documents", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/documents", a.inSpace(domain.Editor, func(w http.ResponseWriter, r *http.Request, space string) {
 		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(documents.UploadTime)) // not every writer has one
 		r.Body = http.MaxBytesReader(w, r.Body, domain.MaxFileBytes+1<<20)
 		// A refusal is answered before the file is read: the rest is, or the browser sees a cut connection instead.
 		defer func() { _, _ = io.Copy(io.Discard, r.Body) }()
-		d, err := ds.Add(r.Context(), a.me(r).ID, r.URL.Query().Get("name"), r.Body)
+		d, err := ds.Add(r.Context(), space, r.URL.Query().Get("name"), r.Body)
 		a.reply(w, http.StatusCreated, d, err)
-	})
-	mux.HandleFunc("GET /api/documents/counts", func(w http.ResponseWriter, r *http.Request) {
-		c, err := ds.Counts(r.Context(), a.me(r).ID)
+	}))
+	mux.HandleFunc("GET /api/documents/counts", a.inSpace(domain.Viewer, func(w http.ResponseWriter, r *http.Request, space string) {
+		c, err := ds.Counts(r.Context(), space)
 		a.reply(w, http.StatusOK, c, err)
-	})
+	}))
 	mux.HandleFunc("GET /api/documents/{id}", func(w http.ResponseWriter, r *http.Request) {
 		d, err := ds.Reach(r.Context(), a.me(r).ID, r.PathValue("id"))
 		a.reply(w, http.StatusOK, d, err)
@@ -70,11 +82,19 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 	mux.HandleFunc("POST /api/documents/{id}/restore", func(w http.ResponseWriter, r *http.Request) {
 		a.reply(w, http.StatusNoContent, nil, ds.Restore(r.Context(), a.me(r).ID, r.PathValue("id")))
 	})
-	mux.HandleFunc("DELETE /api/trash", func(w http.ResponseWriter, r *http.Request) {
-		a.reply(w, http.StatusNoContent, nil, ds.DeleteTrashed(r.Context(), a.me(r).ID, ""))
-	})
+	mux.HandleFunc("DELETE /api/trash", a.inSpace(domain.Owner, func(w http.ResponseWriter, r *http.Request, space string) {
+		a.reply(w, http.StatusNoContent, nil, ds.EmptyTrash(r.Context(), space))
+	}))
 	mux.HandleFunc("DELETE /api/trash/{id}", func(w http.ResponseWriter, r *http.Request) {
 		a.reply(w, http.StatusNoContent, nil, ds.DeleteTrashed(r.Context(), a.me(r).ID, r.PathValue("id")))
+	})
+	mux.HandleFunc("POST /api/documents/{id}/move", func(w http.ResponseWriter, r *http.Request) {
+		var to struct{ Space string }
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&to); err != nil {
+			a.fail(w, fmt.Errorf("%w: %w", domain.ErrInvalid, err))
+			return
+		}
+		a.reply(w, http.StatusNoContent, nil, ds.Move(r.Context(), a.me(r).ID, r.PathValue("id"), to.Space))
 	})
 	mux.HandleFunc("POST /api/documents/{id}/read", func(w http.ResponseWriter, r *http.Request) {
 		a.reply(w, http.StatusNoContent, nil, ds.ReadAgain(r.Context(), a.me(r).ID, r.PathValue("id")))
@@ -118,45 +138,26 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 		h.Set("ETag", etag)
 		http.ServeContent(w, r, "", time.Time{}, f)
 	})
-	mux.HandleFunc("GET /api/tags", func(w http.ResponseWriter, r *http.Request) {
-		tags, err := ds.Tags(r.Context(), a.me(r).ID)
+	mux.HandleFunc("GET /api/tags", a.inSpace(domain.Viewer, func(w http.ResponseWriter, r *http.Request, space string) {
+		tags, err := ds.Tags(r.Context(), space)
 		a.reply(w, http.StatusOK, tags, err)
-	})
-	mux.HandleFunc("GET /api/tag-rules", func(w http.ResponseWriter, r *http.Request) {
-		rules, err := ds.TagRules(r.Context(), a.me(r).ID)
+	}))
+	mux.HandleFunc("GET /api/tag-rules", a.inSpace(domain.Viewer, func(w http.ResponseWriter, r *http.Request, space string) {
+		rules, err := ds.TagRules(r.Context(), space)
 		a.reply(w, http.StatusOK, rules, err)
-	})
-	mux.HandleFunc("POST /api/tag-rules", func(w http.ResponseWriter, r *http.Request) {
+	}))
+	mux.HandleFunc("POST /api/tag-rules", a.inSpace(domain.Editor, func(w http.ResponseWriter, r *http.Request, space string) {
 		var rule struct{ Text, Tag string }
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&rule); err != nil {
 			a.fail(w, fmt.Errorf("%w: %w", domain.ErrInvalid, err))
 			return
 		}
-		a.reply(w, http.StatusNoContent, nil, ds.AddTagRule(r.Context(), a.me(r).ID, rule.Text, rule.Tag))
-	})
-	mux.HandleFunc("DELETE /api/tag-rules/{id}", func(w http.ResponseWriter, r *http.Request) {
-		a.reply(w, http.StatusNoContent, nil, ds.DeleteTagRule(r.Context(), a.me(r).ID, r.PathValue("id")))
-	})
-	mux.HandleFunc("POST /api/tag-rules/{id}/apply", func(w http.ResponseWriter, r *http.Request) {
-		a.reply(w, http.StatusNoContent, nil, ds.ApplyTagRule(r.Context(), a.me(r).ID, r.PathValue("id")))
-	})
-}
-
-// mountShares serves who a document is shared with, to its owner alone.
-func (a *API) mountShares(mux *http.ServeMux, ds *documents.Service) {
-	mux.HandleFunc("GET /api/documents/{id}/shares", func(w http.ResponseWriter, r *http.Request) {
-		shares, err := ds.Shares(r.Context(), a.me(r).ID, r.PathValue("id"))
-		a.reply(w, http.StatusOK, shares, err)
-	})
-	mux.HandleFunc("PUT /api/documents/{id}/shares/{user}", func(w http.ResponseWriter, r *http.Request) {
-		var in struct{ Role domain.Role }
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&in); err != nil {
-			a.fail(w, fmt.Errorf("%w: %w", domain.ErrInvalid, err))
-			return
-		}
-		a.reply(w, http.StatusNoContent, nil, ds.Share(r.Context(), a.me(r).ID, r.PathValue("id"), r.PathValue("user"), in.Role))
-	})
-	mux.HandleFunc("DELETE /api/documents/{id}/shares/{user}", func(w http.ResponseWriter, r *http.Request) {
-		a.reply(w, http.StatusNoContent, nil, ds.Unshare(r.Context(), a.me(r).ID, r.PathValue("id"), r.PathValue("user")))
-	})
+		a.reply(w, http.StatusNoContent, nil, ds.AddTagRule(r.Context(), space, rule.Text, rule.Tag))
+	}))
+	mux.HandleFunc("DELETE /api/tag-rules/{id}", a.inSpace(domain.Editor, func(w http.ResponseWriter, r *http.Request, space string) {
+		a.reply(w, http.StatusNoContent, nil, ds.DeleteTagRule(r.Context(), space, r.PathValue("id")))
+	}))
+	mux.HandleFunc("POST /api/tag-rules/{id}/apply", a.inSpace(domain.Editor, func(w http.ResponseWriter, r *http.Request, space string) {
+		a.reply(w, http.StatusNoContent, nil, ds.ApplyTagRule(r.Context(), space, r.PathValue("id")))
+	}))
 }

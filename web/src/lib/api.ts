@@ -78,6 +78,8 @@ export type Doc = {
   text?: string;
   /** On a friend's document, whose it is and what one may do; its tags are then left out. */
   shared?: { by: Person; role: Role };
+  /** On a document of a shared space, asked for by its id. */
+  space?: Space;
 };
 
 /** What a friend may do with a document shared with them: see it, or change its title and date too. */
@@ -85,7 +87,14 @@ export type Role = "viewer" | "editor";
 
 export type Person = { id: string; name: string; picture?: string; avatarId?: string };
 
-export type Share = { user: Person; role: Role };
+/** An owner runs a space; an editor changes what is in it, a viewer sees it. */
+export type SpaceRole = Role | "owner";
+
+/** Someone something is shared with: a document, or a space. */
+export type Share<R extends SpaceRole = Role> = { user: Person; role: R };
+
+/** What documents belong to: the person's own, or one several people share. role is the person's in it. */
+export type Space = { id: string; name: string; personal: boolean; role: SpaceRole };
 
 export type DocEdit = Partial<Pick<Doc, "title" | "date" | "tags" | "sorted">>;
 
@@ -105,28 +114,42 @@ export const fileURL = (id: string) => `/api/documents/${id}/file`;
 
 export const thumbURL = (id: string) => `/api/documents/${id}/thumb`;
 
+/** The query naming a space, "" for the person's own. */
+const inSpace = (space: string) => (space ? `?${new URLSearchParams({ space })}` : "");
+
 export const api = {
   authState: () => request<AuthState>("/auth/state", { signal: AbortSignal.timeout(10_000) }),
-  documents: (view: View, q: string, tag: string, offset: number) =>
-    request<DocPage>(`/documents?${new URLSearchParams({ view, q, tag, offset: String(offset) })}`),
+  documents: (space: string, view: View, q: string, tag: string, offset: number) =>
+    request<DocPage>(`/documents?${new URLSearchParams({ space, view, q, tag, offset: String(offset) })}`),
   document: (id: string) => request<Doc>(`/documents/${id}`),
-  addDocument: (file: File) => request<Doc>(`/documents?${new URLSearchParams({ name: file.name })}`, { method: "POST", body: file }),
+  addDocument: (space: string, file: File) => request<Doc>(`/documents?${new URLSearchParams({ space, name: file.name })}`, { method: "POST", body: file }),
   editDocument: (id: string, edit: DocEdit) => request<Doc>(`/documents/${id}`, { method: "PATCH", body: JSON.stringify(edit) }),
-  counts: () => request<{ toSort: number; waiting: number }>("/documents/counts"),
+  counts: (space: string) => request<{ toSort: number; waiting: number }>(`/documents/counts${inSpace(space)}`),
   /** Moves it to the trash. */
   trashDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),
   restoreDocument: (id: string) => request<void>(`/documents/${id}/restore`, { method: "POST" }),
   /** Deletes it, already in the trash, for good. */
   deleteTrashed: (id: string) => request<void>(`/trash/${id}`, { method: "DELETE" }),
-  emptyTrash: () => request<void>("/trash", { method: "DELETE" }),
-  tagRules: () => request<TagRule[]>("/tag-rules"),
-  addTagRule: (text: string, tag: string) => request<void>("/tag-rules", { method: "POST", body: JSON.stringify({ text, tag }) }),
-  deleteTagRule: (id: string) => request<void>(`/tag-rules/${id}`, { method: "DELETE" }),
-  applyTagRule: (id: string) => request<void>(`/tag-rules/${id}/apply`, { method: "POST" }),
+  emptyTrash: (space: string) => request<void>(`/trash${inSpace(space)}`, { method: "DELETE" }),
+  tagRules: (space: string) => request<TagRule[]>(`/tag-rules${inSpace(space)}`),
+  addTagRule: (space: string, text: string, tag: string) => request<void>(`/tag-rules${inSpace(space)}`, { method: "POST", body: JSON.stringify({ text, tag }) }),
+  deleteTagRule: (space: string, id: string) => request<void>(`/tag-rules/${id}${inSpace(space)}`, { method: "DELETE" }),
+  applyTagRule: (space: string, id: string) => request<void>(`/tag-rules/${id}/apply${inSpace(space)}`, { method: "POST" }),
   readAgain: (id: string) => request<void>(`/documents/${id}/read`, { method: "POST" }),
   shares: (id: string) => request<Share[]>(`/documents/${id}/shares`),
   /** Shares it with a friend, or changes their role. */
   share: (id: string, user: string, role: Role) => request<void>(`/documents/${id}/shares/${user}`, { method: "PUT", body: JSON.stringify({ role }) }),
   unshare: (id: string, user: string) => request<void>(`/documents/${id}/shares/${user}`, { method: "DELETE" }),
-  tags: () => request<Tag[]>("/tags"),
+  tags: (space: string) => request<Tag[]>(`/tags${inSpace(space)}`),
+  /** Moves it to another space, "" for the person's own. */
+  moveDocument: (id: string, space: string) => request<void>(`/documents/${id}/move`, { method: "POST", body: JSON.stringify({ space }) }),
+  /** The person's own first. */
+  spaces: () => request<Space[]>("/spaces"),
+  createSpace: (name: string) => request<Space>("/spaces", { method: "POST", body: JSON.stringify({ name }) }),
+  renameSpace: (id: string, name: string) => request<void>(`/spaces/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+  deleteSpace: (id: string) => request<void>(`/spaces/${id}`, { method: "DELETE" }),
+  members: (space: string) => request<Share<SpaceRole>[]>(`/spaces/${space}/members`),
+  /** Adds a friend, or changes a member's role. */
+  putMember: (space: string, user: string, role: SpaceRole) => request<void>(`/spaces/${space}/members/${user}`, { method: "PUT", body: JSON.stringify({ role }) }),
+  removeMember: (space: string, user: string) => request<void>(`/spaces/${space}/members/${user}`, { method: "DELETE" }),
 };

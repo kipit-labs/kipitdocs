@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, FolderSymlink, Plus, Search, Trash2, Undo2 } from "lucide-react";
+import { CircleCheck, Files, FolderSymlink, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
@@ -18,6 +18,7 @@ import { TagChips } from "@kipit-labs/kipitidy/tag-chips";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 
 import { TopBar } from "@/features/layout/TopBar";
+import { useSpace } from "@/features/spaces/useSpace";
 import { api, type Doc, type View } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
@@ -40,6 +41,7 @@ const empty = {
 /** The documents of a view, searchable by title and text and by tag; those kept have where to add some. */
 export function Documents({ view }: { view: View }) {
   const { t } = useTranslation();
+  const { id: space, canEdit, owns } = useSpace();
   // In the address, so coming back from a document finds the same list.
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -56,10 +58,10 @@ export function Documents({ view }: { view: View }) {
   const [shown, setShown] = useFileView("kipitdocs.view", "grid");
   const upload = useUpload();
   const onFiles = (files: File[]) => void upload.add(files);
-  const tags = useQuery({ queryKey: ["documents", "tags"], queryFn: api.tags }).data ?? [];
+  const tags = useQuery({ queryKey: ["documents", "tags", space], queryFn: () => api.tags(space) }).data ?? [];
   const pages = useInfiniteQuery({
-    queryKey: ["documents", "list", view, q, tag],
-    queryFn: ({ pageParam }) => api.documents(view, q, tag, pageParam),
+    queryKey: ["documents", "list", space, view, q, tag],
+    queryFn: ({ pageParam }) => api.documents(space, view, q, tag, pageParam),
     initialPageParam: 0,
     getNextPageParam: (p) => p.next,
     placeholderData: keepPreviousData,
@@ -74,14 +76,14 @@ export function Documents({ view }: { view: View }) {
         crumbs={[{ label: t(titles[view]) }]}
         actions={
           view === "trash"
-            ? docs.length > 0 && !filtered && <EmptyTrash />
-            : view === "" && <AddButton disabled={!!upload.status} onFiles={onFiles} />
+            ? owns && docs.length > 0 && !filtered && <EmptyTrash />
+            : view === "" && canEdit && <AddButton disabled={!!upload.status} onFiles={onFiles} />
         }
       />
       <FileDropOverlay
         page
         title={t("documents.overTitle")}
-        disabled={view !== "" || !!upload.status || (docs.length === 0 && !filtered)}
+        disabled={view !== "" || !canEdit || !!upload.status || (docs.length === 0 && !filtered)}
         onFiles={onFiles}
       />
       <PageBody>
@@ -143,6 +145,8 @@ export function Documents({ view }: { view: View }) {
             <EmptyState icon={Search} title={t("documents.noMatch")} description={t("documents.noMatchHint")} />
           ) : view !== "" ? (
             <EmptyState icon={empty[view].icon} title={t(empty[view].title)} />
+          ) : !canEdit ? (
+            <EmptyState icon={Files} title={t("spaces.empty")} />
           ) : (
             <FilePicker
               title={t("documents.dropTitle")}
@@ -207,7 +211,8 @@ function AddButton({ disabled, onFiles }: { disabled: boolean; onFiles: (files: 
 function EmptyTrash() {
   const { t } = useTranslation();
   const client = useQueryClient();
-  const empty = useMutation({ mutationFn: api.emptyTrash, onSuccess: () => client.invalidateQueries({ queryKey: ["documents"] }) });
+  const { id: space } = useSpace();
+  const empty = useMutation({ mutationFn: () => api.emptyTrash(space), onSuccess: () => client.invalidateQueries({ queryKey: ["documents"] }) });
   return (
     <ConfirmDialog
       trigger={
@@ -252,13 +257,14 @@ type ListProps = { docs: Doc[]; view: View };
 /** Each document's first page, to know it by sight; its tags and pages are the list's to show. */
 function DocGrid({ docs, view }: ListProps) {
   const { t, i18n } = useTranslation();
+  const { base } = useSpace();
   return (
     <FileGrid aria-label={t(titles[view])}>
       {docs.map((d) => (
         <FileTile
           key={d.id}
           name={d.title}
-          link={<Link to={`/documents/${d.id}`} state={from(docs, view)} title={d.title} />}
+          link={<Link to={`${base}/documents/${d.id}`} state={from(docs, view)} title={d.title} />}
           preview={<Preview doc={d} />}
           meta={
             <>
@@ -281,6 +287,7 @@ function DocGrid({ docs, view }: ListProps) {
 
 function DocTable({ docs, view }: ListProps) {
   const { t, i18n } = useTranslation();
+  const { base } = useSpace();
   return (
     <Table>
       <TableHeader>
@@ -300,7 +307,7 @@ function DocTable({ docs, view }: ListProps) {
                 <Thumb doc={d} className="h-20 w-15" />
                 <span className="min-w-0">
                   <span className="flex items-center gap-2">
-                    <Link to={`/documents/${d.id}`} state={from(docs, view)} className="truncate font-medium after:absolute after:inset-0 hover:underline">
+                    <Link to={`${base}/documents/${d.id}`} state={from(docs, view)} className="truncate font-medium after:absolute after:inset-0 hover:underline">
                       {d.title}
                     </Link>
                     <StatusBadge doc={d} />
@@ -329,11 +336,12 @@ function DocTable({ docs, view }: ListProps) {
 
 function DocList({ docs, view }: ListProps) {
   const { t, i18n } = useTranslation();
+  const { base } = useSpace();
   return (
     <ul className="divide-y rounded-xl border bg-card md:hidden">
       {docs.map((d) => (
         <li key={d.id}>
-          <Link to={`/documents/${d.id}`} state={from(docs, view)} className="flex items-start gap-3 p-3">
+          <Link to={`${base}/documents/${d.id}`} state={from(docs, view)} className="flex items-start gap-3 p-3">
             <Thumb doc={d} className="h-20 w-15" />
             <span className="min-w-0 flex-1 space-y-1">
               <span className="flex items-start gap-2">

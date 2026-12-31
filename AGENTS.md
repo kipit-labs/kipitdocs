@@ -6,11 +6,14 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
 - ONE process with one SQLite file, and the documents as files beside it or in an optional S3 bucket
   (`internal/infrastructure/files`): no Postgres/Redis/worker containers. The only other programs are Tesseract and poppler, run a page at a time (`internal/infrastructure/ocr`).
 - A document's date is a calendar date (`YYYY-MM-DD`); times (created, updated) are UTC.
-- Privacy: a document is its owner's alone, but for the friends they share it with, one document at a time. Every
-  repository method that reads or writes one for a person takes the owner's id; anyone else's is `404 not_found`, admins
-  included. Only `domain.ShareRepository` crosses that line: a friend with a role (viewer sees it, editor changes its
-  title and date), while they are friends and it is out of the trash. They never see its tags, and an agent never gets a
-  friend's document (`documents.Service.Get`, not `Reach`). Files and text never leave the server, but for the S3 bucket
+- Privacy: a document belongs to a space, and is its members' alone. A person's own space has their id and never another
+  member. Every repository method that reads or writes documents, tags or rules takes the space's id, which a use case or
+  `inSpace` got from `domain.SpaceRepository` for that person; a space they aren't in is `404 not_found`, admins included,
+  and what their role doesn't allow `403 forbidden_role` (`Space.Can`: viewer sees, editor changes, owner runs the space
+  and alone takes papers away from the others). Nothing moves to a shared space by itself: no rule, tag or default does.
+- Only `domain.ShareRepository` shows a document of a person's own space to someone else: a friend with a role (viewer sees it, editor changes its
+  title and date), while they are friends and it is out of the trash. They never see its tags. An agent gets its
+  person's own space alone (`documents.Service.Get`, not `Reach`). Files and text never leave the server, but for the S3 bucket
   its hoster sets, and the text an AI agent reads once the document's owner connected it.
 - Small is the point: about 30 MB of RAM at rest. No dependency for a few lines, Go or web.
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
@@ -51,7 +54,9 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
 - Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites, audit log) come from
   `@kipit-labs/accounts`. Don't rebuild one in `web/src`: change the package in the kipitid repo.
 - Connected to kipitid, its sync is the only writer of what kipitid owns: a linked account's name and language, bans,
-  sign-outs, deletions. Deleting an account deletes all its documents in the same transaction.
+  sign-outs, deletions. Deleting an account deletes its own space with all its documents in the same
+  transaction; what it added to shared spaces stays with the members left, and goes with the last (triggers in
+  `00007_spaces.sql`).
 - Sign-up is invite-only unless the hoster sets `KIPITDOCS_REGISTRATION_ENABLED`. The first account always needs the
   setup token.
 - The website's demo is this server built for WebAssembly (`cmd/kipitdocs/demo_js.go`, `web/src/demo`): everything `wire()`
@@ -72,7 +77,8 @@ The tests are the safety net that lets agents change code: a change is done when
 | UI end to end | `web/e2e/*.e2e.ts` (Playwright): the real binary on a fresh database, WebKit at iPhone size and desktop Chromium | user journeys in a browser, both layouts, uncaught page errors |
 
 - A new route goes into `routeAccess`, and its test
-  checks that a second account gets `404` on the first one's data;
+  checks that a second account gets `404` on the first one's data, a space's with the least role it needs
+  (`TestSpaceRoutesByRole`);
   a new user-facing flow adds or extends a journey in both end-to-end suites (API, and UI for what users tap).
 - UI tests find elements by role and label, as users and screen readers do, never by CSS class or test id: an element
   a test cannot find by name is an accessibility bug. They wait on state or responses, never on timeouts. Any
