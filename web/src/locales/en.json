@@ -20,7 +20,8 @@
     "tagRules": "Automatic tags",
     "trash": "Trash",
     "shared": "Shared with me",
-    "friends": "Friends"
+    "friends": "Friends",
+    "members": "Members"
   },
   "install": {
     "title": "Install kipitdocs",
@@ -119,7 +120,7 @@
   },
   "settings": {
     "theme": "Theme",
-    "private": "Your documents are visible to you only, and to the friends you share one with: not even admins see them in the app."
+    "private": "Your documents are visible to you only, to the friends you share one with, and to the members of a space you put it in: not even admins see them in the app."
   },
   "errors": {
     "generic": "Something went wrong",
@@ -135,10 +136,14 @@
     "invalid_date": "This date is invalid.",
     "invalid_tags": "A document has 20 tags at most, of 40 characters at most.",
     "invalid_tag_rule": "A rule needs words (100 characters at most) and a tag (40 at most). There can be 100 rules at most.",
-    "forbidden_role": "You can't change this: it is shared with you by someone else.",
+    "forbidden_role": "Your role here doesn't allow this.",
     "friends_need_kipitid": "Only people who sign in with kipitid can be friends.",
     "invalid_role": "Pick what they can do: view or edit.",
-    "not_friend": "You can share with friends only."
+    "not_friend": "You can share with friends only.",
+    "duplicate_in_space": "This space already has this file, maybe in its trash.",
+    "invalid_space_name": "A space's name is 1 to 60 characters.",
+    "invalid_member_role": "Pick owner, can edit or can view.",
+    "last_space_owner": "A space needs an owner: make someone else one first."
   },
   "friends": {
     "requests_one": "{{count}} request",
@@ -166,8 +171,6 @@
     "title": "Shared with",
     "hint": "Your tags stay yours: friends don't see them.",
     "add": "Share with a friend",
-    "viewer": "Can view",
-    "editor": "Can edit",
     "roleOf": "What {{name}} can do",
     "stop": "Stop sharing with {{name}}",
     "noFriends": "You have no friends here yet.",
@@ -177,5 +180,36 @@
     "by": "Shared by {{name}}",
     "owner": "Shared by",
     "dated": "Dated {{date}}"
+  },
+  "spaces": {
+    "personal": "My documents",
+    "switch": "Space: {{name}}. Switch space",
+    "new": "New space",
+    "newHint": "Papers you keep with others, like those of a home. Your own documents stay yours.",
+    "name": "Name",
+    "create": "Create",
+    "space": "Space",
+    "owner": "Owner",
+    "editor": "Can edit",
+    "viewer": "Can view",
+    "empty": "Nothing here yet",
+    "membersHint": "Everyone here sees every document of the space. Editors add, change and delete them; owners also manage members and move documents out.",
+    "add": "Add a friend",
+    "remove": "Remove {{name}}",
+    "leave": "Leave",
+    "leaveTitle": "Leave “{{name}}”?",
+    "leaveHint": "You no longer see its documents. Those you added stay there.",
+    "delete": "Delete the space",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteHint": "Every document in it is deleted for good, for everyone, including those others added.",
+    "typeName": "Type “{{name}}” to confirm",
+    "moveTo": "Move to another space",
+    "move": "Move",
+    "moveTitle": "Move “{{title}}” to {{name}}?",
+    "moveIn": "{{names}} will see it, with its tags.",
+    "moveUnshares": "It is no longer shared with friends on its own.",
+    "moveInAlone": "You are alone there for now: whoever joins will see it, with its tags.",
+    "moveOut": "The others in {{name}} no longer see it.",
+    "moved": "Moved to {{name}}"
   }
 }

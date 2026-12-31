@@ -22,6 +22,7 @@ import { TagRules } from "./features/documents/TagRules";
 import { Friends } from "./features/friends/Friends";
 import { Theme } from "./features/layout/Theme";
 import { Me } from "./features/me/Me";
+import { Members } from "./features/spaces/Members";
 
 // A 401 anywhere means the session (or the sign-in waiting for its second step) is gone: re-check auth to show the
 // sign-in. An admin action asking for a fresh second factor turns the admin pages to asking for one.
@@ -50,18 +51,24 @@ const queryClient: QueryClient = new QueryClient({
   },
 });
 
+/** The pages of a space: the person's own at the root, a shared one under its address. */
+const spacePages = [
+  { index: true, element: <Documents key="" view="" /> },
+  { path: "to-sort", element: <Documents key="to-sort" view="to-sort" /> },
+  { path: "trash", element: <Documents key="trash" view="trash" /> },
+  { path: "tag-rules", element: <TagRules /> },
+  { path: "documents/:id", element: <Document /> },
+];
+
 const router = createBrowserRouter([
   {
     path: "/",
     element: <App />,
     children: [
-      { index: true, element: <Documents key="" view="" /> },
-      { path: "to-sort", element: <Documents key="to-sort" view="to-sort" /> },
-      { path: "trash", element: <Documents key="trash" view="trash" /> },
+      ...spacePages,
+      { path: "spaces/:space", children: [...spacePages, { path: "members", element: <Members /> }] },
       { path: "shared", element: <Documents key="shared" view="shared" /> },
       { path: "friends/:person?", element: <Friends /> },
-      { path: "tag-rules", element: <TagRules /> },
-      { path: "documents/:id", element: <Document /> },
       { path: "settings", element: <Me /> },
       {
         path: "admin",

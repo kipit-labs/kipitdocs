@@ -58,7 +58,7 @@ export async function seed() {
   await post("/auth/setup", { setupToken: "demo", email: "nora@example.com", name: "Nora Belval", password });
   await request("/me", { method: "PATCH", body: JSON.stringify({ language }) });
 
-  for (const [words, tag] of rules(language)) await api.addTagRule(words, tag);
+  for (const [words, tag] of rules(language)) await api.addTagRule("", words, tag);
   for (const { name, pages, photo: taken } of samples(language, new Date())) {
     let bytes: Uint8Array<ArrayBuffer>;
     let small: Uint8Array<ArrayBuffer> | null;
@@ -73,7 +73,7 @@ export async function seed() {
       small = await thumb(pages[0]);
     }
     known.push({ bytes, reading: { text: pages.map((p) => p.read()).join("\n\n"), pages: pages.length, thumb: small } });
-    await api.addDocument(new File([bytes], name));
+    await api.addDocument("", new File([bytes], name));
   }
-  while ((await api.counts()).waiting) await new Promise((resolve) => setTimeout(resolve, 20));
+  while ((await api.counts("")).waiting) await new Promise((resolve) => setTimeout(resolve, 20));
 }

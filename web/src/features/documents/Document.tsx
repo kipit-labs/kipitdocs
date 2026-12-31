@@ -14,6 +14,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
 import { Section } from "@kipit-labs/kipitidy/section";
+import { TagChips } from "@kipit-labs/kipitidy/tag-chips";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 
@@ -23,9 +24,10 @@ import { useFriendsOn } from "@/lib/auth";
 import { api, ApiError, type Doc, type DocEdit, fileURL } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
-import { formatDate } from "./format";
+import { colorOf, formatDate } from "./format";
 import { StatusBadge } from "./parts";
 import { Sharing } from "./Sharing";
+import { MoveTo } from "./MoveTo";
 import { TagField } from "./TagField";
 import { type From, titles, useRestore } from "./trash";
 
@@ -73,11 +75,15 @@ function Shown({ doc }: { doc: Doc }) {
   const from = useLocation().state as From | null;
   const friendsOn = useFriendsOn();
   const view = from?.view ?? (doc.shared ? "shared" : "");
-  const back = `/${view}`;
+  const base = doc.space ? `/spaces/${doc.space.id}` : "";
+  const back = `${base}/${view}`;
+  const role = doc.shared?.role ?? doc.space?.role ?? "owner";
+  // A friend's stays theirs to delete, whatever the role.
+  const deletes = !doc.shared && role !== "viewer";
   // Going through what is to sort, the document after this one.
   const at = from?.view === "to-sort" ? from.ids.indexOf(doc.id) : -1;
   const next = at >= 0 ? from?.ids[at + 1] : undefined;
-  const goOn = () => (next ? navigate(`/documents/${next}`, { state: from, replace: true }) : navigate(back, { replace: true }));
+  const goOn = () => (next ? navigate(`${base}/documents/${next}`, { state: from, replace: true }) : navigate(back, { replace: true }));
   const restore = useRestore();
   const trash = useMutation({
     mutationFn: () => api.trashDocument(doc.id),
@@ -90,7 +96,7 @@ function Shown({ doc }: { doc: Doc }) {
   const remove = useMutation({
     mutationFn: () => api.deleteTrashed(doc.id),
     onSuccess: async () => {
-      await navigate("/trash", { replace: true });
+      await navigate(`${base}/trash`, { replace: true });
       client.removeQueries({ queryKey: ["documents", "one", doc.id] });
       void client.invalidateQueries({ queryKey: ["documents"] });
     },
@@ -131,10 +137,10 @@ function Shown({ doc }: { doc: Doc }) {
       <PageBody>
         {doc.deletedAt ? (
           <Bar text={t("documents.inTrash")}>
-            <Button variant="outline" size="sm" loading={restore.isPending} onClick={() => restore.mutate(doc.id)}>
+            {deletes && <Button variant="outline" size="sm" loading={restore.isPending} onClick={() => restore.mutate(doc.id)}>
               <Undo2 aria-hidden />
               {t("documents.restore")}
-            </Button>
+            </Button>}
           </Bar>
         ) : (
           from &&
@@ -161,8 +167,9 @@ function Shown({ doc }: { doc: Doc }) {
             !phone && <Frame src={file} title={t("documents.preview", { title: doc.title })} className="h-[80svh] w-full rounded-xl border bg-muted" />
           )}
           <div className="space-y-4">
-            {!doc.deletedAt && (doc.shared?.role === "viewer" ? <Seen doc={doc} /> : <Details doc={doc} />)}
-            {friendsOn && !doc.shared && !doc.deletedAt && <Sharing doc={doc} />}
+            {!doc.deletedAt && (role === "viewer" ? <Seen doc={doc} /> : <Details doc={doc} />)}
+            {friendsOn && !doc.shared && !doc.space && !doc.deletedAt && <Sharing doc={doc} />}
+            {!doc.shared && role === "owner" && !doc.deletedAt && <MoveTo key={doc.space?.id} doc={doc} />}
             <Section
               title={t("documents.text")}
               actions={<StatusBadge doc={doc} />}
@@ -181,12 +188,12 @@ function Shown({ doc }: { doc: Doc }) {
               <span className="mr-auto text-sm text-muted-foreground">
                 {[doc.pages > 0 && t("documents.pageCount", { count: doc.pages }), formatBytes(doc.size, i18n.language)].filter(Boolean).join("\u2003")}
               </span>
-              {doc.status !== "waiting" && !doc.deletedAt && !doc.shared && (
+              {doc.status !== "waiting" && !doc.deletedAt && deletes && (
                 <Button variant="outline" size="sm" loading={readAgain.isPending} onClick={() => readAgain.mutate()}>
                   {t("documents.readAgain")}
                 </Button>
               )}
-              {doc.shared ? null : doc.deletedAt ? (
+              {!deletes ? null : doc.deletedAt ? role === "owner" && (
                 <ConfirmDialog
                   trigger={
                     <Button variant="destructive" size="sm" loading={remove.isPending}>
@@ -225,12 +232,15 @@ function Bar({ text, children }: { text: string; children: ReactNode }) {
   );
 }
 
-/** A friend's document one may only look at: whose it is, and its date. */
+/** What a viewer sees of a document: its date, whose it is or its tags. */
 function Seen({ doc }: { doc: Doc }) {
   const { t, i18n } = useTranslation();
   return (
     <Section title={t("documents.details")} description={doc.shared && t("shares.by", { name: doc.shared.by.name })}>
-      {doc.date && <p className="text-sm">{t("shares.dated", { date: formatDate(doc.date, i18n.language) })}</p>}
+      <div className="space-y-2">
+        {doc.date && <p className="text-sm">{t("shares.dated", { date: formatDate(doc.date, i18n.language) })}</p>}
+        <TagChips tags={doc.tags} colorOf={colorOf} />
+      </div>
     </Section>
   );
 }
@@ -239,7 +249,8 @@ function Seen({ doc }: { doc: Doc }) {
 function Details({ doc }: { doc: Doc }) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
-  const tags = useQuery({ queryKey: ["documents", "tags"], queryFn: api.tags }).data ?? [];
+  const space = doc.space?.id ?? "";
+  const tags = useQuery({ queryKey: ["documents", "tags", space], queryFn: () => api.tags(space) }).data ?? [];
   // The title being typed.
   const [title, setTitle] = useState<string>();
   const key = ["documents", "one", doc.id];

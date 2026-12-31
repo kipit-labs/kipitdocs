@@ -31,8 +31,8 @@ const (
 	Failed  Status = "failed"
 )
 
-// Document is a file a person keeps, with the text read in it. It is its owner's alone, but for the friends they share
-// it with (ShareRepository).
+// Document is a file kept in a space, with the text read in it. It is its members' alone; one of a person's own space,
+// also the friends' they share it with (ShareRepository).
 type Document struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
@@ -60,6 +60,8 @@ type Document struct {
 	Hash string `json:"-"`
 	// Shared is set on a friend's document, as the person it is shared with sees it: without its tags.
 	Shared *Shared `json:"shared,omitempty"`
+	// Space is set on a document of a shared space asked for by its id: where it is, and what the reader may do.
+	Space *Space `json:"space,omitempty"`
 }
 
 // Tag is one of a person's tags and how many of their documents have it.
@@ -101,39 +103,43 @@ type DocumentFilter struct {
 	Limit  int
 }
 
-// DocumentRepository keeps the documents. Every method that takes owner finds that person's alone, ErrNotFound for
-// anyone else's.
+// DocumentRepository keeps the documents. Every method that takes space, a person's own having their id, finds that one's
+// alone, ErrNotFound for any other's.
 type DocumentRepository interface {
 	TagRuleRepository
 	ShareRepository
+	SpaceRepository
 
-	// AddDocument keeps d, whose file is noted by AddLooseFile; ErrConflict when its owner has the same file.
-	AddDocument(ctx context.Context, owner string, d Document) error
+	// AddDocument keeps d, whose file is noted by AddLooseFile; ErrConflict when the space has the same file.
+	AddDocument(ctx context.Context, space string, d Document) error
 	// ListDocuments are the matching ones: the closest to the words first, else the latest dated.
-	ListDocuments(ctx context.Context, owner string, f DocumentFilter) ([]Document, error)
-	GetDocument(ctx context.Context, owner, id string) (Document, error)
-	CountDocuments(ctx context.Context, owner string) (Counts, error)
+	ListDocuments(ctx context.Context, space string, f DocumentFilter) ([]Document, error)
+	GetDocument(ctx context.Context, space, id string) (Document, error)
+	CountDocuments(ctx context.Context, space string) (Counts, error)
 	// EditDocument saves d's title, date, tags and Sorted.
-	EditDocument(ctx context.Context, owner string, d Document) error
+	EditDocument(ctx context.Context, space string, d Document) error
+	// MoveDocument takes the document id, out of the trash, from the space from to to, and ends its shares; ErrConflict when
+	// to has the same file.
+	MoveDocument(ctx context.Context, from, id, to string) error
 	// TrashDocument moves it to the trash, RestoreDocument back; ErrNotFound when it is already where it goes.
-	TrashDocument(ctx context.Context, owner, id string) error
-	RestoreDocument(ctx context.Context, owner, id string) error
-	// RestoreFile restores the document in owner's trash whose file has hash, and returns its id.
-	RestoreFile(ctx context.Context, owner, hash string) (string, error)
-	// DeleteTrashed deletes the document id of owner's trash for good, or all of it for ""; their files are noted to go.
-	DeleteTrashed(ctx context.Context, owner, id string) error
+	TrashDocument(ctx context.Context, space, id string) error
+	RestoreDocument(ctx context.Context, space, id string) error
+	// RestoreFile restores the document in space's trash whose file has hash, and returns its id.
+	RestoreFile(ctx context.Context, space, hash string) (string, error)
+	// DeleteTrashed deletes the document id of space's trash for good, or all of it for ""; their files are noted to go.
+	DeleteTrashed(ctx context.Context, space, id string) error
 	// PurgeTrash deletes for good what went to the trash, whoever's, before before.
 	PurgeTrash(ctx context.Context, before time.Time) error
 	// ListTags are the tags of the documents kept.
-	ListTags(ctx context.Context, owner string) ([]Tag, error)
+	ListTags(ctx context.Context, space string) ([]Tag, error)
 
 	// NextToRead is the oldest document waiting, whoever's; ErrNotFound for none.
 	NextToRead(ctx context.Context) (Document, error)
-	// SaveReading keeps what was read in document id and applies its owner's tag rules; Failed, what was read before stays.
+	// SaveReading keeps what was read in document id and applies its space's tag rules; Failed, what was read before stays.
 	// ErrNotFound once it is deleted.
 	SaveReading(ctx context.Context, id string, status Status, r Reading, found Found) error
 	// ReadAgain makes the document wait to be read.
-	ReadAgain(ctx context.Context, owner, id string) error
+	ReadAgain(ctx context.Context, space, id string) error
 
 	// AddLooseFile notes the file id before it is written: AddDocument takes the note away, else the file is to go from
 	// due on.

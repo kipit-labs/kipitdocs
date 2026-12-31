@@ -19,6 +19,7 @@ import (
 	"github.com/kipit-labs/kipitdocs/internal/config"
 	"github.com/kipit-labs/kipitdocs/internal/domain"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/documents"
+	"github.com/kipit-labs/kipitdocs/internal/usecase/spaces"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/users"
 )
 
@@ -32,6 +33,7 @@ type Services struct {
 	Accounts  *accounts.Service[domain.User]
 	Users     *users.Service
 	Documents *documents.Service
+	Spaces    *spaces.Service
 	// Social makes friends, at kipitid: nil when not connected to it.
 	Social socialhttp.Service
 	// MCP serves AI agents their tools, once the accounts module let them in.
@@ -51,6 +53,7 @@ type Services struct {
 type API struct {
 	acc      *accountshttp.Server[domain.User]
 	accounts *accounts.Service[domain.User]
+	spaces   *spaces.Service
 	cfg      config.Config
 	log      *slog.Logger
 	limiter  accountshttp.Limiter // forged sign-in callbacks, per network
@@ -61,7 +64,7 @@ type API struct {
 }
 
 func New(s Services, cfg config.Config, log *slog.Logger) *API {
-	a := &API{accounts: s.Accounts, cfg: cfg, log: log, limiter: accountshttp.NewLimiter(10, 15*time.Minute), kipitid: s.Kipitid, theme: s.Theme}
+	a := &API{accounts: s.Accounts, spaces: s.Spaces, cfg: cfg, log: log, limiter: accountshttp.NewLimiter(10, 15*time.Minute), kipitid: s.Kipitid, theme: s.Theme}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	if cfg.OIDCIssuer != "" {
@@ -75,6 +78,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a.mountAccounts(mux, s)
 	a.mountDocuments(mux, s.Documents)
 	a.mountShares(mux, s.Documents)
+	a.mountSpaces(mux, s.Spaces)
 	so := socialhttp.Options{Picture: s.Picture,
 		CurrentUser: func(r *http.Request) (string, bool) { id := a.me(r).ID; return id, id != "" },
 		WriteError:  func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) }}

@@ -1,4 +1,4 @@
-// Package documents holds a person's documents: adding, finding and changing them, and reading their text.
+// Package documents holds the documents of a space, a person's own having their id: adding, finding and changing them, and reading their text.
 package documents
 
 import (
@@ -56,8 +56,8 @@ func NewService(repo domain.DocumentRepository, files domain.FileStore, reader d
 	return &Service{repo: repo, files: files, reader: reader, clock: clock, wake: make(chan struct{}, 1)}
 }
 
-// Add keeps the file r streams as a document of owner's, titled after its name, and has it read.
-func (s *Service) Add(ctx context.Context, owner, name string, r io.Reader) (domain.Document, error) {
+// Add keeps the file r streams as a document of space, titled after its name, and has it read.
+func (s *Service) Add(ctx context.Context, space, name string, r io.Reader) (domain.Document, error) {
 	d := domain.Document{ID: ids.New(), Title: titleOf(name), Tags: []string{}, Status: domain.Waiting, CreatedAt: s.clock.Now()}
 	// Noted as no document's before it is written: whatever happens until AddDocument, the file goes.
 	if err := s.repo.AddLooseFile(ctx, d.ID, s.clock.Now().Add(unsentAfter)); err != nil {
@@ -68,17 +68,17 @@ func (s *Service) Add(ctx context.Context, owner, name string, r io.Reader) (dom
 		return domain.Document{}, err
 	}
 	d.Type, d.Size, d.Hash = f.Type, f.Size, f.Hash
-	if err := s.repo.AddDocument(ctx, owner, d); domain.IsKind(err, domain.ErrConflict) {
+	if err := s.repo.AddDocument(ctx, space, d); domain.IsKind(err, domain.ErrConflict) {
 		_ = s.files.Remove(ctx, d.ID) // else within the hour, by Sweep
 		// In the trash, it is wanted again.
-		id, err := s.repo.RestoreFile(ctx, owner, f.Hash)
+		id, err := s.repo.RestoreFile(ctx, space, f.Hash)
 		if domain.IsKind(err, domain.ErrNotFound) {
 			return domain.Document{}, domain.ErrDuplicate
 		} else if err != nil {
 			return domain.Document{}, err
 		}
 		s.poke()
-		return s.repo.GetDocument(ctx, owner, id)
+		return s.repo.GetDocument(ctx, space, id)
 	} else if err != nil {
 		return domain.Document{}, err
 	}
@@ -106,8 +106,9 @@ type Page struct {
 	Next      int               `json:"next,omitempty"`
 }
 
-// List is owner's documents of view, or for SharedWithMe their friends', with every word of q and tag, when given, from offset on.
-func (s *Service) List(ctx context.Context, owner string, view domain.View, q, tag string, offset int) (Page, error) {
+// List is space's documents of view, or for SharedWithMe those shared with whose own it is, with every word of q and
+// tag, when given, from offset on.
+func (s *Service) List(ctx context.Context, space string, view domain.View, q, tag string, offset int) (Page, error) {
 	switch view {
 	case domain.ToSort, domain.Trash:
 	case domain.SharedWithMe: // its tags are its owner's: it isn't found by them
@@ -120,7 +121,7 @@ func (s *Service) List(ctx context.Context, owner string, view domain.View, q, t
 		return Page{Documents: []domain.Document{}}, nil
 	}
 	offset = max(offset, 0)
-	docs, err := s.repo.ListDocuments(ctx, owner, domain.DocumentFilter{View: view, Words: words[:min(len(words), maxWords)], Tag: tag,
+	docs, err := s.repo.ListDocuments(ctx, space, domain.DocumentFilter{View: view, Words: words[:min(len(words), maxWords)], Tag: tag,
 		Offset: offset, Limit: pageSize + 1})
 	p := Page{Documents: docs}
 	if len(docs) > pageSize {
@@ -129,11 +130,11 @@ func (s *Service) List(ctx context.Context, owner string, view domain.View, q, t
 	return p, err
 }
 
-func (s *Service) Counts(ctx context.Context, owner string) (domain.Counts, error) {
-	return s.repo.CountDocuments(ctx, owner)
+func (s *Service) Counts(ctx context.Context, space string) (domain.Counts, error) {
+	return s.repo.CountDocuments(ctx, space)
 }
 
-// Get is owner's own document: what an agent may read.
+// Get is a document of owner's own space: what an agent may read.
 func (s *Service) Get(ctx context.Context, owner, id string) (domain.Document, error) {
 	return s.repo.GetDocument(ctx, owner, id)
 }
@@ -166,7 +167,7 @@ func (s *Service) OpenThumb(ctx context.Context, me, id string) (io.ReadSeekClos
 	return s.files.OpenThumb(ctx, id)
 }
 
-// Edit changes the document id in me's Reach; one shared with them as Editor, its title and date alone.
+// Edit changes the document id in me's Reach; a friend's, as Editor, its title and date alone.
 func (s *Service) Edit(ctx context.Context, me, id string, e Edit) (domain.Document, error) {
 	d, err := s.Reach(ctx, me, id)
 	if err != nil {
@@ -174,6 +175,13 @@ func (s *Service) Edit(ctx context.Context, me, id string, e Edit) (domain.Docum
 	}
 	if d.Shared != nil && (d.Shared.Role != domain.Editor || e.Tags != nil || e.Sorted != nil) {
 		return d, domain.ErrRole
+	}
+	space := me
+	if d.Space != nil {
+		if err := d.Space.Can(domain.Editor); err != nil {
+			return d, err
+		}
+		space = d.Space.ID
 	}
 	if e.Title != nil {
 		d.Title = strings.TrimSpace(*e.Title)
@@ -208,34 +216,56 @@ func (s *Service) Edit(ctx context.Context, me, id string, e Edit) (domain.Docum
 	if d.Shared != nil {
 		return d, s.repo.EditShared(ctx, me, d)
 	}
-	return d, s.repo.EditDocument(ctx, me, d)
+	return d, s.repo.EditDocument(ctx, space, d)
 }
 
 // Trash moves the document to the trash, where it stays trashTime.
-func (s *Service) Trash(ctx context.Context, owner, id string) error {
-	return s.repo.TrashDocument(ctx, owner, id)
+func (s *Service) Trash(ctx context.Context, me, id string) error {
+	space, err := s.at(ctx, me, id, domain.Editor)
+	if err != nil {
+		return err
+	}
+	return s.repo.TrashDocument(ctx, space, id)
 }
 
-func (s *Service) Restore(ctx context.Context, owner, id string) error {
-	if err := s.repo.RestoreDocument(ctx, owner, id); err != nil {
+func (s *Service) Restore(ctx context.Context, me, id string) error {
+	space, err := s.at(ctx, me, id, domain.Editor)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.RestoreDocument(ctx, space, id); err != nil {
 		return err
 	}
 	s.poke() // it may not have been read yet
 	return nil
 }
 
-// DeleteTrashed deletes the document of the trash for good, or for "" all of it. Sweep removes the files.
-func (s *Service) DeleteTrashed(ctx context.Context, owner, id string) error {
-	return s.repo.DeleteTrashed(ctx, owner, id)
+// DeleteTrashed deletes the document of the trash for good, which in a shared space its owners alone do. Sweep removes
+// the file.
+func (s *Service) DeleteTrashed(ctx context.Context, me, id string) error {
+	space, err := s.at(ctx, me, id, domain.Owner)
+	if err != nil {
+		return err
+	}
+	return s.repo.DeleteTrashed(ctx, space, id)
 }
 
-func (s *Service) Tags(ctx context.Context, owner string) ([]domain.Tag, error) {
-	return s.repo.ListTags(ctx, owner)
+// EmptyTrash is DeleteTrashed of all of space's trash.
+func (s *Service) EmptyTrash(ctx context.Context, space string) error {
+	return s.repo.DeleteTrashed(ctx, space, "")
+}
+
+func (s *Service) Tags(ctx context.Context, space string) ([]domain.Tag, error) {
+	return s.repo.ListTags(ctx, space)
 }
 
 // ReadAgain has the document read once more.
-func (s *Service) ReadAgain(ctx context.Context, owner, id string) error {
-	if err := s.repo.ReadAgain(ctx, owner, id); err != nil {
+func (s *Service) ReadAgain(ctx context.Context, me, id string) error {
+	space, err := s.at(ctx, me, id, domain.Editor)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.ReadAgain(ctx, space, id); err != nil {
 		return err
 	}
 	s.poke()

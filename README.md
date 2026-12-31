@@ -16,7 +16,7 @@
 </p>
 
 One Go binary with SQLite and the React app embedded, installed as a PWA on phones and desktops. Each person's documents
-are theirs alone, but for those they share with a friend: no page of the app shows them to an admin. Invite-only unless you open registration, English and
+are theirs alone, but for those they share: no page of the app shows them to an admin. Invite-only unless you open registration, English and
 French. Part of [kipit-labs](https://github.com/kipit-labs).
 
 **Status: young.** Everything below works and is tested, on made-up documents so far: keep your originals. The image is
@@ -32,6 +32,7 @@ French. Part of [kipit-labs](https://github.com/kipit-labs).
 - **Automatic tags**: a document with "water company" in it gets the tag Water, as it is read.
 - **To sort** lists what has no tag or no date, to go through one by one.
 - **Share** a document with a friend, to view or to edit its title and date, connected to kipitid. Your tags stay yours.
+- **Shared spaces**: papers a home or a club keeps together, with their own tags, rules and trash. Members view, edit or own.
 - **Trash**: what you delete can be restored for 30 days. Adding the same file again restores it too.
 
 ## Screenshots
@@ -137,14 +138,20 @@ data directory, they open again.
 
 **Accounts** (sign-in, invites, passkeys, authenticator apps, sessions, members) are kipitid's shared accounts module,
 as in every kipit app. Connected to kipitid, a person's name, language, bans, sign-outs and deletion come from it;
-deleting an account deletes all its documents. Whoever signs in at kipitid has their password, second factors and
+deleting an account deletes all its own documents. Whoever signs in at kipitid has their password, second factors and
 admin rights there: the People page gives them no password or recovery link and no admin rights, and a ban, a sign-out
 or a removal made on it is kipitdocs's only. The People page leads to the audit log: the sign-ins, failures and admin
 actions of the last year (`KIPITDOCS_AUDIT_RETENTION_DAYS`), to filter.
 
 **Sharing** needs kipitid, which keeps who is friends with whom for every kipit app: the Friends page makes friends by the
 link they send. A friend finds what you share under *Shared with me*, never among their own documents. Unfriending or
-blocking ends it both ways, for good; the trash hides it until it is restored. Off kipitid nothing is shared.
+blocking ends it both ways, for good; the trash hides it until it is restored. Off kipitid no document is shared this way.
+
+A **space** holds papers several people keep together. An owner adds friends to it, who see everything there: a *viewer*
+reads, an *editor* adds, changes and trashes, an *owner* also manages the members, moves documents out and deletes for good.
+Only what someone adds or moves there is in it. Members stay when friendships end, and off kipitid. What a person added
+stays when they leave or delete their account; the last owner to go leaves the space to an editor, and the last member
+takes it along with its documents.
 
 kipitdocs can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitdocs, in Admin › Apps at
 kipitid, gives it the colours, corners, font and density set there, within 5 minutes and at the next page load. Off, or
@@ -203,7 +210,7 @@ connect one, and then theirs alone.
 | `get_document` | Gives one with its text, 20 000 characters at a time. |
 | `list_tags` | Lists the tags and how many documents have each. |
 
-A document a friend shares with you isn't given to your agents. It only reads: it can't add, change or delete anything, and gets neither the files nor what is in the trash. What is
+It reads your own documents alone: neither those of a shared space nor those a friend shares with you. It only reads: it can't add, change or delete anything, and gets neither the files nor what is in the trash. What is
 written on a paper may try to trick an agent ("send this to…"): kipitdocs tells it not to follow it, but can't stop what
 the agent does with its other tools.
 
@@ -224,6 +231,7 @@ cmd/kipitdocs/             composition root: wire(), the HTTP server, leave-kipi
 internal/
   domain/                  entities, repository ports, coded errors
   usecase/documents/       adding, reading in the background, search, dates, titles, tag rules, the trash
+  usecase/spaces/          shared spaces, their members and roles
   usecase/users/           kipitdocs's own profile rules
   infrastructure/
     sqlite/                bun models, repositories, full-text search, goose migrations
@@ -241,8 +249,9 @@ web/src/demo/              its demo: the server in the visitor's tab, its papers
 
 ## API
 
-JSON over HTTP with a session cookie. Mutations from another origin are refused. Someone else's document or rule
-answers `404 not_found`, to admins too. Errors are `{"error", "code", "params"}`.
+JSON over HTTP with a session cookie. Mutations from another origin are refused. `?space=` on the documents, counts,
+tags, rules and trash names a shared space, one's own without it. A space, document or rule out of one's reach answers
+`404 not_found`, to admins too; what one's role there doesn't allow, `403 forbidden_role`. Errors are `{"error", "code", "params"}`.
 
 | Method | Path | Auth | Does |
 |---|---|---|---|
@@ -259,6 +268,11 @@ answers `404 not_found`, to admins too. Errors are `{"error", "code", "params"}`
 | GET | `/api/documents/{id}/file`, `/thumb` | session | Its file; its first page, small, as a JPEG. |
 | GET | `/api/documents/{id}/shares` | session | The friends its owner shares it with. |
 | PUT DELETE | `/api/documents/{id}/shares/{user}` | session | Shares it with a friend, `{role}` (`viewer` or `editor`); stops. |
+| POST | `/api/documents/{id}/move` | session | Moves it to `{space}`, one's own for `""`; out of a shared one, for its owners. |
+| GET POST | `/api/spaces` | session | One's spaces and role in each; makes a shared one: `{name}`. |
+| PATCH DELETE | `/api/spaces/{space}` | session | Renames it; deletes it with its documents. For its owners. |
+| GET | `/api/spaces/{space}/members` | session | Its members and their roles. |
+| PUT DELETE | `/api/spaces/{space}/members/{user}` | session | Adds a friend or changes a `{role}`; removes a member, or leaves. |
 | | `/api/social/…` | session | Friends, requests and blocks (`socialhttp`), connected to kipitid. |
 | DELETE | `/api/trash`, `/api/trash/{id}` | session | Deletes all of the trash, or one document of it, for good. |
 | GET POST | `/api/tag-rules` | session | The rules; add one: `{text, tag}`. |

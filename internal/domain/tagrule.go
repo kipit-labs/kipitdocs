@@ -6,7 +6,7 @@ import (
 	"unicode"
 )
 
-// TagRule gives a tag to the documents of its owner whose title or text has the words of Text, one after the other.
+// TagRule gives a tag to the documents of its space whose title or text has the words of Text, one after the other.
 type TagRule struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`
@@ -17,12 +17,12 @@ type TagRule struct {
 
 // TagRuleRepository keeps the rules; SaveReading applies them to the document read.
 type TagRuleRepository interface {
-	ListTagRules(ctx context.Context, owner string) ([]TagRule, error)
-	// AddTagRule does nothing when owner has the same rule.
-	AddTagRule(ctx context.Context, owner string, r TagRule) error
-	DeleteTagRule(ctx context.Context, owner, id string) error
+	ListTagRules(ctx context.Context, space string) ([]TagRule, error)
+	// AddTagRule does nothing when space has the same rule.
+	AddTagRule(ctx context.Context, space string, r TagRule) error
+	DeleteTagRule(ctx context.Context, space, id string) error
 	// ApplyTagRule tags the documents it says that lack the tag.
-	ApplyTagRule(ctx context.Context, owner, id string) error
+	ApplyTagRule(ctx context.Context, space, id string) error
 }
 
 // Words are the words of s as the search sees them: letters and digits alone.
