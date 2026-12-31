@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://kipit-labs.github.io/kipitdocs/">Website</a> ·
+  <a href="https://kipit-labs.github.io/kipitdocs/demo/">Demo</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#configuration">Configuration</a> ·
   <a href="#api">API</a>
@@ -230,6 +231,7 @@ internal/
   ids/                     ULIDs
 web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
 web/src/home/              the website, apart from the app
+web/src/demo/              its demo: the server in the visitor's tab, its papers and what reads them
 ```
 
 ## API
@@ -267,6 +269,9 @@ and a fresh database. Rules for contributors (and coding agents) are in
 
 The [website](https://kipit-labs.github.io/kipitdocs/) is `web/src/home`: `pnpm pages` in `web` writes it to `web/pages`,
 and a merge to `main` publishes it.
+Its [demo](https://kipit-labs.github.io/kipitdocs/demo/) is this same server built for WebAssembly (`make demo`), running in the visitor's
+tab on an in-memory database with made-up papers (`web/src/demo`). A browser runs no programs, so pdf.js and tesseract.js read
+there what the visitor adds, served by the website itself. Nothing leaves the browser, and a reload starts it over. `make e2e-demo` checks it.
 
 ## License
 

@@ -12,11 +12,13 @@ export function TopBar(props: ComponentProps<typeof KitTopBar>) {
 /** How the accounts package lays out its signed-in pages (account, members, invites): its title in the bar, its
  * description opening the body. */
 export function AccountsLayout({ title, description, actions, children }: AccountsPageParts) {
+  const { t } = useTranslation();
   return (
     <>
       <TopBar crumbs={[{ label: title }]} actions={actions} />
       <PageBody>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        {import.meta.env.MODE === "demo" && <p className="text-sm font-medium">{t("demo.account")}</p>}
         {children}
       </PageBody>
     </>

@@ -17,6 +17,7 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 
+import { DemoFrame } from "@/demo/DemoFrame";
 import { TopBar } from "@/features/layout/TopBar";
 import { api, ApiError, type Doc, type DocEdit, fileURL } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -26,6 +27,7 @@ import { TagField } from "./TagField";
 import { type From, useRestore } from "./trash";
 
 const READING_MS = 2000;
+const Frame = import.meta.env.MODE === "demo" ? DemoFrame : "iframe";
 
 /** One document: its file, what it is called, dated and tagged, and the text read in it. */
 export function Document() {
@@ -151,7 +153,7 @@ function Shown({ doc }: { doc: Doc }) {
             </a>
           ) : (
             // Phones show a PDF's first page in a frame, or nothing: there, Open is the way.
-            !phone && <iframe src={file} title={t("documents.preview", { title: doc.title })} className="h-[80svh] w-full rounded-xl border bg-muted" />
+            !phone && <Frame src={file} title={t("documents.preview", { title: doc.title })} className="h-[80svh] w-full rounded-xl border bg-muted" />
           )}
           <div className="space-y-4">
             {!doc.deletedAt && <Details doc={doc} />}

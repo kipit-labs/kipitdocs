@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "pages": "vite build -c vite.pages.config.ts && vite build -c vite.pages.config.ts --ssr src/home/entry-server.tsx --outDir pages-ssr && node scripts/pages.mjs",
+    "pages": "vite build -c vite.pages.config.ts && vite build -c vite.pages.config.ts --ssr src/home/entry-server.tsx --outDir pages-ssr && node scripts/pages.mjs && vite build --mode demo --config vite.demo.config.ts",
     "lint": "oxlint src e2e",
     "test": "vitest run"
   },
@@ -29,12 +29,16 @@
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "^4.3.3",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/fra": "^1.0.0",
     "@types/node": "^26.6.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
+    "pdfjs-dist": "6.5.438",
     "tailwindcss": "^4.3.3",
+    "tesseract.js": "7.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.1",
     "vitest": "^5.0.2"

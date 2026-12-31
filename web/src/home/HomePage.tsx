@@ -48,7 +48,7 @@ export function HomePage({ lang, css }: { lang: Language; css: string }) {
       <body className="bg-page font-sans text-ink antialiased">
         <Header t={t} lang={lang} />
         <main>
-          <Hero t={t} />
+          <Hero t={t} lang={lang} />
           <div className="pt-6 md:pt-10">
             <Section title={t.read.title} aside={<FromPhoto t={t.read} />}>
               <p>{t.read.text}</p>
@@ -64,7 +64,7 @@ export function HomePage({ lang, css }: { lang: Language; css: string }) {
             </Section>
           </div>
           <Details t={t.details} />
-          <Closing t={t} />
+          <Closing t={t} lang={lang} />
         </main>
         <footer className={`${container} flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-soft`}>
           <span className="flex items-center gap-2">
@@ -125,21 +125,22 @@ function Header({ t, lang }: { t: Texts; lang: Language }) {
   );
 }
 
-function Actions({ t }: { t: Texts }) {
+/** The demo (src/demo) first: it needs no server. */
+function Actions({ t, lang }: { t: Texts; lang: Language }) {
   return (
     <div className="mt-8 flex flex-wrap items-center gap-2">
-      <a href={`${repo}#quick-start`} className="rounded-full bg-action px-6 py-3.5 font-semibold text-on-action hover:opacity-90">
-        {t.install}
+      <a href={`${base}demo/?lang=${lang}`} className="rounded-full bg-action px-6 py-3.5 font-semibold text-on-action hover:opacity-90">
+        {t.demo}
       </a>
-      <a href={repo} className="rounded-full px-5 py-3.5 font-semibold hover:bg-on-field/10">
-        {t.source}
+      <a href={`${repo}#quick-start`} className="rounded-full px-5 py-3.5 font-semibold hover:bg-on-field/10">
+        {t.install}
       </a>
     </div>
   );
 }
 
 /** The headline on the blue field, and the papers found hanging over its edge. */
-function Hero({ t }: { t: Texts }) {
+function Hero({ t, lang }: { t: Texts; lang: Language }) {
   return (
     <section className="relative">
       <div aria-hidden className="absolute inset-x-0 top-0 bottom-32 bg-field lg:bottom-16" />
@@ -147,7 +148,7 @@ function Hero({ t }: { t: Texts }) {
         <div className="lg:col-span-7">
           <h1 className={`${headline} max-w-[11ch] text-[clamp(2.75rem,6.6vw,6rem)] leading-[0.94]`}>{t.hero.title}</h1>
           <p className="mt-6 max-w-[33rem] text-lg leading-relaxed text-pretty text-on-field-soft sm:text-xl">{t.hero.text}</p>
-          <Actions t={t} />
+          <Actions t={t} lang={lang} />
         </div>
         <div className="lg:col-span-5 lg:pt-6">
           <Found t={t.search} />
@@ -186,7 +187,7 @@ function Details({ t }: { t: Texts["details"] }) {
 }
 
 /** The field again, with the icon's page. */
-function Closing({ t }: { t: Texts }) {
+function Closing({ t, lang }: { t: Texts; lang: Language }) {
   return (
     <section className={`${onField} relative mt-10 overflow-hidden`}>
       <svg
@@ -205,7 +206,7 @@ function Closing({ t }: { t: Texts }) {
       <div className={`${container} relative py-20 md:py-28`}>
         <h2 className={`${headline} max-w-[13ch] text-[clamp(2.5rem,5.6vw,5rem)] leading-[0.95]`}>{t.closing.title}</h2>
         <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-on-field-soft">{t.closing.text}</p>
-        <Actions t={t} />
+        <Actions t={t} lang={lang} />
       </div>
     </section>
   );

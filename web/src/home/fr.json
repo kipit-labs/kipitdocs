@@ -2,6 +2,7 @@
   "title": "kipitdocs : un mot suffit pour le retrouver",
   "description": "Gardez vos papiers sur votre propre serveur. kipitdocs lit les scans et les photos, les retrouve par n'importe quel mot et les étiquette pour vous.",
   "nav": "Langue et liens",
+  "demo": "Essayer la démo",
   "install": "Installer",
   "source": "Code source",
   "hero": {
