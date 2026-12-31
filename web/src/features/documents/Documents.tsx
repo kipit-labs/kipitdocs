@@ -338,7 +338,7 @@ function DocList({ docs, view }: ListProps) {
                 <StatusBadge doc={d} />
               </span>
               <span className="block text-xs text-muted-foreground">
-                {[d.date && formatDate(d.date, i18n.language), d.pages > 0 && t("documents.pageCount", { count: d.pages })].filter(Boolean).join(" · ")}
+                {[d.date && formatDate(d.date, i18n.language), d.pages > 0 && t("documents.pageCount", { count: d.pages })].filter(Boolean).join("\u2003")}
               </span>
               <Snippet text={d.snippet} className="line-clamp-2 text-sm text-muted-foreground" />
               <TagChips tags={d.tags} colorOf={colorOf} />
