@@ -114,7 +114,7 @@
     "failed": "La démo n'a pas pu démarrer : {{error}}",
     "unsupported": "cette fenêtre n'autorise pas les service workers. Essayez hors navigation privée.",
     "account": "Dans cette démo, le compte disparaît avec l'onglet : aucun lien d'invitation, aucune clé d'accès ni aucun agent IA ne peut l'atteindre, et aucun e-mail n'est envoyé.",
-    "reader": "Récupération de ce qui lit les images : environ 6 Mo, la première fois seulement…"
+    "reader": "Récupération de ce qui lit les images : environ 5 Mo, la première fois seulement…"
   },
   "settings": {
     "theme": "Thème",
