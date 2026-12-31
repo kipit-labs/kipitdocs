@@ -21,6 +21,9 @@ const readers = [
   ...["eng", "fra"].map((l) => `${within(`@tesseract.js-data/${l}`)}/4.0.0_best_int/${l}.traineddata.gz`),
 ];
 
+/** What shows while the server downloads: in the page itself, before any script. */
+const start = readFileSync(path.resolve(import.meta.dirname, "src/demo/start.html"), "utf8");
+
 /** The app's page, started by the demo, and the demo's service worker beside it. */
 const demo: Plugin = {
   name: "demo",
@@ -28,10 +31,11 @@ const demo: Plugin = {
     order: "pre",
     handler: (html) => {
       const page = html
+        .replace('<div id="root"></div>', () => `<div id="root">${start}</div>`)
         .replace("/src/main.tsx", "/src/demo/main.ts")
         .replace(/\s*<link rel="manifest"[^>]*>/, "") // not to install
         .replace("<title>kipitdocs</title>", '<meta name="robots" content="noindex" />\n    <title>kipitdocs</title>');
-      if (!page.includes("/src/demo/main.ts") || page.includes("manifest") || !page.includes("noindex")) throw new Error("index.html isn't as the demo expects");
+      if (!page.includes("/src/demo/main.ts") || page.includes("manifest") || !page.includes("noindex") || !page.includes(start)) throw new Error("index.html isn't as the demo expects");
       return page;
     },
   },

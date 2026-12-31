@@ -28,6 +28,26 @@ test("opens signed in with papers read, tagged and dated, in the language asked 
   expect(read, "programs that read, fetched for papers read already").toEqual([]);
 });
 
+test("shows how far it is while it downloads, and says when it can't start", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Playwright can't hold a worker's request in WebKit");
+  await page.route("**/server-*.bin", (route) => route.abort());
+  await page.goto("?lang=en");
+  await expect(page.getByText("The demo couldn't start")).toBeVisible();
+  await expect(page.getByRole("progressbar")).toBeHidden();
+  await page.unroute("**/server-*.bin");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/server-*.bin", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("?lang=en");
+  await expect(page.getByText("Getting the demo ready…")).toBeVisible();
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  release();
+  await expect(page.getByRole("link", { name: "MALOU GROCERY" })).toBeVisible({ timeout: 30_000 });
+});
+
 test("a paper opens with its file and the text read in it", async ({ page, isMobile }) => {
   await page.goto("?lang=en");
   await page.getByRole("link", { name: "Northfield Water Company, Invoice 48-120" }).click({ timeout: 30_000 });
