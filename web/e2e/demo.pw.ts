@@ -102,6 +102,6 @@ test("an address of the app opens after a first visit", async ({ page }) => {
 
 test("the website leads to it", async ({ page }) => {
   await page.goto("/kipitdocs/fr/");
-  await page.getByRole("link", { name: "Essayer la démo" }).first().click();
+  await page.getByRole("link", { name: "Essayer la démo" }).filter({ visible: true }).first().click();
   await expect(page.getByText("Démo avec des papiers inventés.")).toBeVisible({ timeout: 30_000 });
 });

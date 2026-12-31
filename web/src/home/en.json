@@ -4,7 +4,6 @@
   "nav": "Language and links",
   "demo": "Try the demo",
   "install": "Get started",
-  "source": "Source code",
   "hero": {
     "title": "One word is enough to find it.",
     "text": "Add a scan or a photo of a paper. kipitdocs reads it on your server, and any word on it brings it back."
