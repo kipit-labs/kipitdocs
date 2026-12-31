@@ -70,6 +70,7 @@ test("a document is moved into a space, read and changed there, and moved out", 
   await link(bo, /^letter/).click();
   await expect(bo.getByRole("heading", { name: "letter", level: 1 })).toBeFocused();
   await expect(bo.getByRole("img", { name: "Preview of letter" })).toBeVisible();
+  await expect(bo.getByText("Added by Ana")).toBeVisible();
   await expect(bo.getByLabel("Title")).toHaveCount(0);
   await expect(bo.getByRole("button", { name: "Delete" })).toHaveCount(0);
 
@@ -86,6 +87,7 @@ test("a document is moved into a space, read and changed there, and moved out", 
   await navTo(page, "Documents");
   await expect(link(page, /^receipt/)).toBeVisible();
   await link(bo, /^receipt/).click();
+  await expect(bo.getByText("Added by Bo")).toBeVisible();
   await bo.getByRole("button", { name: "Delete" }).click();
   await expect(link(bo, /^letter/)).toBeVisible();
   await expect(link(bo, /^receipt/)).toHaveCount(0);

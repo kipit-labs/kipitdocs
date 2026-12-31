@@ -17,7 +17,7 @@ func newDocument(t *testing.T, s *Store, owner, title string) string {
 	if err := s.AddLooseFile(t.Context(), d.ID, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.AddDocument(t.Context(), owner, d); err != nil {
+	if err := s.AddDocument(t.Context(), owner, owner, d); err != nil {
 		t.Fatal(err)
 	}
 	return d.ID

@@ -18,6 +18,7 @@ type documentRow struct {
 	Seq       int64  `bun:"seq,pk,autoincrement"`
 	ID        string `bun:"id"`
 	SpaceID   string
+	AddedBy   string `bun:",nullzero"`
 	Title     string
 	Type      string
 	Size      int64
@@ -60,9 +61,9 @@ func (r documentRow) domain() domain.Document {
 		Shared: shared}
 }
 
-func (s *Store) AddDocument(ctx context.Context, space string, d domain.Document) error {
+func (s *Store) AddDocument(ctx context.Context, by, space string, d domain.Document) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		row := documentRow{ID: d.ID, SpaceID: space, Title: d.Title, Type: d.Type, Size: d.Size, Date: d.Date, Status: d.Status,
+		row := documentRow{ID: d.ID, SpaceID: space, AddedBy: by, Title: d.Title, Type: d.Type, Size: d.Size, Date: d.Date, Status: d.Status,
 			Hash: d.Hash, CreatedAt: stamp(d.CreatedAt)}
 		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 			return mapErr(err)
@@ -121,7 +122,14 @@ func (s *Store) ListDocuments(ctx context.Context, space string, f domain.Docume
 func (s *Store) GetDocument(ctx context.Context, space, id string) (domain.Document, error) {
 	var r documentRow
 	err := s.db.NewSelect().Model(&r).Relation("Tags", byName).Where("d.id = ? AND d.space_id = ?", id, space).Scan(ctx)
-	return r.domain(), mapErr(err)
+	d := r.domain()
+	if err != nil || r.AddedBy == "" {
+		return d, mapErr(err)
+	}
+	d.AddedBy = &domain.Person{}
+	err = s.db.NewRaw("SELECT id, name, picture, avatar_id FROM users WHERE id = ?", r.AddedBy).
+		Scan(ctx, &d.AddedBy.ID, &d.AddedBy.Name, &d.AddedBy.Picture, &d.AddedBy.AvatarID)
+	return d, mapErr(err)
 }
 
 func (s *Store) EditDocument(ctx context.Context, space string, d domain.Document) error {

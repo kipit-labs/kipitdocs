@@ -3,6 +3,7 @@ import { Download, ExternalLink, FileX, Trash2, Undo2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { enGB, fr } from "react-day-picker/locale";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -232,11 +233,15 @@ function Bar({ text, children }: { text: string; children: ReactNode }) {
   );
 }
 
+/** Whose a friend's document is, or who added one to a shared space. */
+const whose = (doc: Doc, t: TFunction) =>
+  doc.shared ? t("shares.by", { name: doc.shared.by.name }) : doc.space && doc.addedBy && t("spaces.addedBy", { name: doc.addedBy.name });
+
 /** What a viewer sees of a document: its date, whose it is or its tags. */
 function Seen({ doc }: { doc: Doc }) {
   const { t, i18n } = useTranslation();
   return (
-    <Section title={t("documents.details")} description={doc.shared && t("shares.by", { name: doc.shared.by.name })}>
+    <Section title={t("documents.details")} description={whose(doc, t)}>
       <div className="space-y-2">
         {doc.date && <p className="text-sm">{t("shares.dated", { date: formatDate(doc.date, i18n.language) })}</p>}
         <TagChips tags={doc.tags} colorOf={colorOf} />
@@ -280,7 +285,7 @@ function Details({ doc }: { doc: Doc }) {
   return (
     <Section
       title={t("documents.details")}
-      description={doc.shared && t("shares.by", { name: doc.shared.by.name })}
+      description={whose(doc, t)}
       actions={
         <span role="status" className="text-sm text-muted-foreground">
           {save.isSuccess && t("documents.saved")}

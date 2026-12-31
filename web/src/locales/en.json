@@ -216,6 +216,7 @@
     "moveInAlone": "You are alone there for now: whoever joins will see it, with its tags.",
     "moveOut": "The others in {{name}} no longer see it.",
     "moved": "Moved to {{name}}",
+    "addedBy": "Added by {{name}}",
     "addSomeone": "Add someone",
     "addHint": "They can add, change and delete documents, until you say otherwise.",
     "allIn": "All your friends are already here.",

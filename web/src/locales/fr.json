@@ -220,6 +220,7 @@
     "moveInAlone": "Personne d'autre n'y est pour l'instant : qui rejoindra l'espace le verra, avec ses étiquettes.",
     "moveOut": "Les autres membres de {{name}} ne le voient plus.",
     "moved": "Déplacé vers {{name}}",
+    "addedBy": "Ajouté par {{name}}",
     "addSomeone": "Ajouter quelqu'un",
     "addHint": "Cette personne peut ajouter, changer et supprimer des documents, jusqu'à ce que vous en décidiez autrement.",
     "allIn": "Tous vos amis sont déjà ici.",
