@@ -6,14 +6,14 @@ import { expect, home, mainNav, navTo, test } from "./fixtures";
 // its heading.
 test("the shell leads to every page in both layouts", async ({ page, account: _, phone }) => {
   await expect(home(page)).toBeVisible();
-  await expect(page).toHaveTitle("Documents · kipitdocs");
+  await expect(page).toHaveTitle("Documents");
   await expect(mainNav(page).getByRole("link")).toHaveText(
     phone ? ["Documents", "To sort"] : ["Documents", "To sort", "Automatic tags", "Trash", "Settings"],
   );
   for (const name of ["To sort", "Automatic tags", "Trash"]) {
     await navTo(page, name);
     await expect(page.getByRole("heading", { name, level: 1 })).toBeFocused();
-    await expect(page).toHaveTitle(`${name} · kipitdocs`);
+    await expect(page).toHaveTitle(`${name}`);
   }
   await navTo(page, "Settings");
   await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeFocused();
@@ -61,6 +61,6 @@ test("the app speaks French", async ({ page, account: _ }) => {
   await expect(page.getByRole("heading", { name: "Compte", level: 1 })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
-  await expect(page).toHaveTitle("Documents · kipitdocs");
+  await expect(page).toHaveTitle("Documents");
   await expect(page.getByRole("button", { name: "Ajouter des documents" })).toBeVisible();
 });

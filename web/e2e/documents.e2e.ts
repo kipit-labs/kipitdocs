@@ -56,7 +56,7 @@ test("a photographed letter is read, found, sorted and deleted", async ({ page, 
   await page.getByRole("button", { name: "Remove Paid" }).click();
   await expect(page.getByRole("button", { name: "Remove Paid" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Water bill", level: 1 })).toBeAttached();
-  await expect(page).toHaveTitle("Water bill · kipitdocs");
+  await expect(page).toHaveTitle("Water bill");
 
   await page.goBack();
   await expect(search).toHaveValue("demenagement");
