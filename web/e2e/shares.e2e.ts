@@ -27,7 +27,7 @@ test("a document is shared with a friend to view, then to edit, then no more", a
 
   // Bo looks at it, and can change nothing.
   await navTo(bo, "Shared with me");
-  await expect(bo).toHaveTitle("Shared with me · kipitdocs");
+  await expect(bo).toHaveTitle("Shared with me");
   await expect(bo.getByRole("listitem").filter({ hasText: "letter" })).toContainText("Shared by Ana");
   await link(bo, /^letter/).click();
   await expect(bo.getByRole("heading", { name: "letter", level: 1 })).toBeFocused();
