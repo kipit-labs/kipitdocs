@@ -56,7 +56,7 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 		r.Body = http.MaxBytesReader(w, r.Body, domain.MaxFileBytes+1<<20)
 		// A refusal is answered before the file is read: the rest is, or the browser sees a cut connection instead.
 		defer func() { _, _ = io.Copy(io.Discard, r.Body) }()
-		d, err := ds.Add(r.Context(), space, r.URL.Query().Get("name"), r.Body)
+		d, err := ds.Add(r.Context(), a.me(r).ID, space, r.URL.Query().Get("name"), r.Body)
 		a.reply(w, http.StatusCreated, d, err)
 	}))
 	mux.HandleFunc("GET /api/documents/counts", a.inSpace(domain.Viewer, func(w http.ResponseWriter, r *http.Request, space string) {

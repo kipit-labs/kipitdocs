@@ -151,7 +151,7 @@ A **space** holds papers several people keep together. An owner adds friends to 
 reads, an *editor* adds, changes and trashes, an *owner* also manages the members, moves documents out and deletes for good.
 Only what someone adds or moves there is in it. Members stay when friendships end, and off kipitid. What a person added
 stays when they leave or delete their account; the last owner to go leaves the space to an editor, and the last member
-takes it along with its documents.
+takes it along with its documents. A document there says who added it, while they have an account.
 
 kipitdocs can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitdocs, in Admin › Apps at
 kipitid, gives it the colours, corners, font and density set there, within 5 minutes and at the next page load. Off, or
@@ -260,7 +260,7 @@ tags, rules and trash names a shared space, one's own without it. A space, docum
 | GET | `/api/documents?view=&q=&tag=&offset=` | session | The documents (`view=to-sort` or `trash` for those, `shared` for friends') with every word of `q` and the tag, 50 at a time; `next` is the offset of the next ones. |
 | POST | `/api/documents?name=` | session | Adds the file in the body. |
 | GET | `/api/documents/counts` | session | How many are to sort, and to read. |
-| GET | `/api/documents/{id}` | session | One with its text; on a friend's, `shared` says whose and the role. |
+| GET | `/api/documents/{id}` | session | One with its text; on a friend's, `shared` says whose and the role; `addedBy` is who added it, when known. |
 | PATCH | `/api/documents/{id}` | session | Changes its `title`, `date`, `tags` or `sorted`; an editor its `title` and `date`, else `403 forbidden_role`. |
 | DELETE | `/api/documents/{id}` | session | Moves it to the trash. |
 | POST | `/api/documents/{id}/restore` | session | Takes it out of the trash. |

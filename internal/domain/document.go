@@ -62,6 +62,9 @@ type Document struct {
 	Shared *Shared `json:"shared,omitempty"`
 	// Space is set on a document of a shared space asked for by its id: where it is, and what the reader may do.
 	Space *Space `json:"space,omitempty"`
+	// AddedBy is who added it, in a document asked for by its id; nil when it isn't known: their account is gone, or it was
+	// in a shared space before this was kept.
+	AddedBy *Person `json:"addedBy,omitempty"`
 }
 
 // Tag is one of a person's tags and how many of their documents have it.
@@ -110,8 +113,9 @@ type DocumentRepository interface {
 	ShareRepository
 	SpaceRepository
 
-	// AddDocument keeps d, whose file is noted by AddLooseFile; ErrConflict when the space has the same file.
-	AddDocument(ctx context.Context, space string, d Document) error
+	// AddDocument keeps d, added by the user by, whose file is noted by AddLooseFile; ErrConflict when the space has the
+	// same file.
+	AddDocument(ctx context.Context, by, space string, d Document) error
 	// ListDocuments are the matching ones: the closest to the words first, else the latest dated.
 	ListDocuments(ctx context.Context, space string, f DocumentFilter) ([]Document, error)
 	GetDocument(ctx context.Context, space, id string) (Document, error)

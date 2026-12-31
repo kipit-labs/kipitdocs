@@ -56,8 +56,8 @@ func NewService(repo domain.DocumentRepository, files domain.FileStore, reader d
 	return &Service{repo: repo, files: files, reader: reader, clock: clock, wake: make(chan struct{}, 1)}
 }
 
-// Add keeps the file r streams as a document of space, titled after its name, and has it read.
-func (s *Service) Add(ctx context.Context, space, name string, r io.Reader) (domain.Document, error) {
+// Add keeps the file r streams as a document me adds to space, titled after its name, and has it read.
+func (s *Service) Add(ctx context.Context, me, space, name string, r io.Reader) (domain.Document, error) {
 	d := domain.Document{ID: ids.New(), Title: titleOf(name), Tags: []string{}, Status: domain.Waiting, CreatedAt: s.clock.Now()}
 	// Noted as no document's before it is written: whatever happens until AddDocument, the file goes.
 	if err := s.repo.AddLooseFile(ctx, d.ID, s.clock.Now().Add(unsentAfter)); err != nil {
@@ -68,7 +68,7 @@ func (s *Service) Add(ctx context.Context, space, name string, r io.Reader) (dom
 		return domain.Document{}, err
 	}
 	d.Type, d.Size, d.Hash = f.Type, f.Size, f.Hash
-	if err := s.repo.AddDocument(ctx, space, d); domain.IsKind(err, domain.ErrConflict) {
+	if err := s.repo.AddDocument(ctx, me, space, d); domain.IsKind(err, domain.ErrConflict) {
 		_ = s.files.Remove(ctx, d.ID) // else within the hour, by Sweep
 		// In the trash, it is wanted again.
 		id, err := s.repo.RestoreFile(ctx, space, f.Hash)

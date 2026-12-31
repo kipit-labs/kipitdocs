@@ -14,18 +14,16 @@ import (
 	"github.com/kipit-labs/kipitdocs/internal/domain"
 )
 
-// Before spaces, everything was a user's: upgraded, it is all in their own space, found, tagged, shared and deleted as
-// before.
-func TestSpacesMigrationKeepsEverything(t *testing.T) {
-	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "k.db")
-	before := fstest.MapFS{}
+// migrationsBefore are the migrations of the versions before version.
+func migrationsBefore(t *testing.T, version string) fstest.MapFS {
+	t.Helper()
 	names, err := fs.Glob(migrations, "migrations/*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
+	before := fstest.MapFS{}
 	for _, n := range names {
-		if n < "migrations/00007" {
+		if n < "migrations/"+version {
 			b, err := migrations.ReadFile(n)
 			if err != nil {
 				t.Fatal(err)
@@ -33,6 +31,47 @@ func TestSpacesMigrationKeepsEverything(t *testing.T) {
 			before[filepath.Base(n)] = &fstest.MapFile{Data: b}
 		}
 	}
+	return before
+}
+
+// What is in a person's own space was theirs to add; who added what a shared one has already is unknown.
+func TestAddedByMigration(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "k.db")
+	db, err := openDB(ctx, path, migrationsBefore(t, "00008"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO users (id, email, password_hash, name, created_at) VALUES ('ana', 'ana@b.c', '', 'Ana', '2026-01-01T00:00:00Z');
+		INSERT INTO spaces (id, name, created_at) VALUES ('home', 'Home', '2026-01-01T00:00:00Z');
+		INSERT INTO documents (id, space_id, title, type, size, status, hash, created_at) VALUES
+			('hers', 'ana', 'Lease', 'application/pdf', 9, 'read', 'h1', '2026-01-02T00:00:00Z'),
+			('shared', 'home', 'Bill', 'application/pdf', 9, 'read', 'h2', '2026-01-02T00:00:00Z');`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	if d, err := s.GetDocument(ctx, "ana", "hers"); err != nil || d.AddedBy == nil || d.AddedBy.ID != "ana" || d.AddedBy.Name != "Ana" {
+		t.Errorf("ana's own: %+v, %v", d.AddedBy, err)
+	}
+	if d, err := s.GetDocument(ctx, "home", "shared"); err != nil || d.AddedBy != nil {
+		t.Errorf("a shared space's: %+v, %v", d.AddedBy, err)
+	}
+}
+
+// Before spaces, everything was a user's: upgraded, it is all in their own space, found, tagged, shared and deleted as
+// before.
+func TestSpacesMigrationKeepsEverything(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "k.db")
+	before := migrationsBefore(t, "00007")
 	db, err := openDB(ctx, path, before)
 	if err != nil {
 		t.Fatal(err)

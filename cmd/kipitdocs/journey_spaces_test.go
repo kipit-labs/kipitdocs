@@ -74,7 +74,8 @@ func TestJourneySpace(t *testing.T) {
 	}
 	var d domain.Document
 	want(t, "ana reads bo's", ana.do("GET", "/api/documents/"+water, nil, &d), http.StatusOK)
-	if d.Space == nil || d.Space.ID != home || d.Space.Role != domain.Owner || !slices.Equal(d.Tags, []string{"Bills"}) {
+	if d.Space == nil || d.Space.ID != home || d.Space.Role != domain.Owner || !slices.Equal(d.Tags, []string{"Bills"}) ||
+		d.AddedBy == nil || d.AddedBy.ID != w.idOf("sub-bo") || d.AddedBy.Name != "Bo" {
 		t.Errorf("as ana sees it: %+v", d)
 	}
 	want(t, "the file twice", ana.do("POST", "/api/documents?name=x.pdf"+in, "%PDF-1.7\nWater bill, 14 November 2026", nil), http.StatusConflict, "duplicate_document")
@@ -85,6 +86,10 @@ func TestJourneySpace(t *testing.T) {
 	want(t, "move in", ana.do("POST", "/api/documents/"+own+"/move", map[string]string{"space": home}, nil), http.StatusNoContent)
 	if got := found(t, bo, "q=salary"+in); !slices.Equal(got, []string{"salary"}) || len(found(t, ana, "")) != 0 || len(found(t, bo, "view=shared")) != 0 {
 		t.Errorf("moved in, bo finds %q", got)
+	}
+	want(t, "moved in", bo.do("GET", "/api/documents/"+own, nil, &d), http.StatusOK)
+	if d.AddedBy == nil || d.AddedBy.Name != "Ana" {
+		t.Errorf("moved in, added by %+v", d.AddedBy)
 	}
 	want(t, "an editor moves it out", bo.do("POST", "/api/documents/"+own+"/move", map[string]string{"space": ""}, nil), http.StatusForbidden, "forbidden_role")
 	want(t, "to someone's own", ana.do("POST", "/api/documents/"+own+"/move", map[string]string{"space": w.idOf("sub-bo")}, nil), http.StatusNotFound, "not_found")
@@ -188,6 +193,11 @@ func TestJourneySpaceMembersGo(t *testing.T) {
 		t.Errorf("members left = %v", got)
 	}
 	want(t, "her lease", bo.do("GET", "/api/documents/"+id+"/file", nil, nil), http.StatusOK)
+	var d domain.Document
+	want(t, "her lease", bo.do("GET", "/api/documents/"+id, nil, &d), http.StatusOK)
+	if d.AddedBy != nil {
+		t.Errorf("ana gone, added by %+v", d.AddedBy)
+	}
 
 	want(t, "bo leaves", bo.do("DELETE", bos, nil, nil), http.StatusNoContent)
 	if err := w.app.sweep(t.Context()); err != nil {

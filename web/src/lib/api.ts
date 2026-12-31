@@ -80,6 +80,8 @@ export type Doc = {
   shared?: { by: Person; role: Role };
   /** On a document of a shared space, asked for by its id. */
   space?: Space;
+  /** Who added it, only when asked for by its id; absent when it isn't known. */
+  addedBy?: Person;
 };
 
 /** What a friend may do with a document shared with them: see it, or change its title and date too. */
