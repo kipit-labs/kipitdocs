@@ -15,6 +15,7 @@ const base = "/kipitdocs/";
 const site = `https://kipit-labs.github.io${base}`;
 const repo = "https://github.com/kipit-labs/kipitdocs";
 const pathOf = (lang: Language) => (lang === "en" ? "" : `${lang}/`);
+const demo = (lang: Language) => `${base}demo/?lang=${lang}`;
 
 /** The website's page in a language, a whole document; css is its stylesheet's file. */
 export function HomePage({ lang, css }: { lang: Language; css: string }) {
@@ -112,12 +113,12 @@ function Header({ t, lang }: { t: Texts; lang: Language }) {
               <Flag className="h-3 w-4.5 rounded-[2px] shadow-[0_0_0_0.5px_rgb(0_0_0/0.3)]" />
             </a>
           ))}
-          <a href={repo} className="rounded-full px-3 py-2.5 whitespace-nowrap hover:bg-on-field/10">
-            {t.source}
+          <a href={`${repo}#quick-start`} className="rounded-full px-3 py-2.5 whitespace-nowrap hover:bg-on-field/10">
+            {t.install}
           </a>
           {/* On phones the hero's button, just below, is enough. */}
-          <a href={`${repo}#quick-start`} className="rounded-full bg-action px-4 py-2.5 whitespace-nowrap text-on-action hover:opacity-90 max-sm:hidden">
-            {t.install}
+          <a href={demo(lang)} className="rounded-full bg-action px-4 py-2.5 whitespace-nowrap text-on-action hover:opacity-90 max-sm:hidden">
+            {t.demo}
           </a>
         </nav>
       </div>
@@ -129,7 +130,7 @@ function Header({ t, lang }: { t: Texts; lang: Language }) {
 function Actions({ t, lang }: { t: Texts; lang: Language }) {
   return (
     <div className="mt-8 flex flex-wrap items-center gap-2">
-      <a href={`${base}demo/?lang=${lang}`} className="rounded-full bg-action px-6 py-3.5 font-semibold text-on-action hover:opacity-90">
+      <a href={demo(lang)} className="rounded-full bg-action px-6 py-3.5 font-semibold text-on-action hover:opacity-90">
         {t.demo}
       </a>
       <a href={`${repo}#quick-start`} className="rounded-full px-5 py-3.5 font-semibold hover:bg-on-field/10">

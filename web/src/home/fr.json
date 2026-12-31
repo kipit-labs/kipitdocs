@@ -4,7 +4,6 @@
   "nav": "Langue et liens",
   "demo": "Essayer la démo",
   "install": "Installer",
-  "source": "Code source",
   "hero": {
     "title": "Un mot suffit pour le retrouver.",
     "text": "Ajoutez le scan ou la photo d'un papier. kipitdocs le lit sur votre serveur, et n'importe quel mot écrit dessus le fait revenir."
