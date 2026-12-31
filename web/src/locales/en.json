@@ -107,7 +107,7 @@
   "demo": {
     "banner": "Demo with made-up papers. It all runs in this tab, yours included, and reloading starts it over.",
     "install": "Install kipitdocs",
-    "starting": "Starting the demo: about 11 MB to download…",
+    "starting": "Getting the demo ready…",
     "failed": "The demo couldn't start: {{error}}",
     "unsupported": "this browser window doesn't allow service workers. Try outside private browsing.",
     "account": "In this demo, the account goes with the tab: no invite link, passkey or AI agent can reach it, and no email is sent.",

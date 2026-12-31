@@ -110,7 +110,7 @@
   "demo": {
     "banner": "Démo avec des papiers inventés. Tout tourne dans cet onglet, vos papiers compris, et recharger la page repart de zéro.",
     "install": "Installer kipitdocs",
-    "starting": "La démo démarre : environ 11 Mo à télécharger…",
+    "starting": "La démo se prépare…",
     "failed": "La démo n'a pas pu démarrer : {{error}}",
     "unsupported": "cette fenêtre n'autorise pas les service workers. Essayez hors navigation privée.",
     "account": "Dans cette démo, le compte disparaît avec l'onglet : aucun lien d'invitation, aucune clé d'accès ni aucun agent IA ne peut l'atteindre, et aucun e-mail n'est envoyé.",
