@@ -96,7 +96,16 @@ export type SpaceRole = Role | "owner";
 export type Share<R extends SpaceRole = Role> = { user: Person; role: R };
 
 /** What documents belong to: the person's own, or one several people share. role is the person's in it. */
-export type Space = { id: string; name: string; personal: boolean; role: SpaceRole };
+export type Space = {
+  id: string;
+  name: string;
+  personal: boolean;
+  role: SpaceRole;
+  /** A space of every kipit app, kipitid's: its name and members change there. */
+  linked?: boolean;
+  /** Made in another kipit app, not used here yet. */
+  waiting?: boolean;
+};
 
 export type DocEdit = Partial<Pick<Doc, "title" | "date" | "tags" | "sorted">>;
 
@@ -149,6 +158,10 @@ export const api = {
   spaces: () => request<Space[]>("/spaces"),
   createSpace: (name: string) => request<Space>("/spaces", { method: "POST", body: JSON.stringify({ name }) }),
   renameSpace: (id: string, name: string) => request<void>(`/spaces/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+  /** Lists a space made in another app in the switcher: it is used here too. */
+  startSpace: (id: string) => request<void>(`/spaces/${id}/start`, { method: "POST" }),
+  /** Makes a space of the app's own one of every kipit app. */
+  connectSpace: (id: string) => request<void>(`/spaces/${id}/connect`, { method: "POST" }),
   deleteSpace: (id: string) => request<void>(`/spaces/${id}`, { method: "DELETE" }),
   members: (space: string) => request<Share<SpaceRole>[]>(`/spaces/${space}/members`),
   /** Adds a friend, or changes a member's role. */

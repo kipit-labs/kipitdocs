@@ -148,7 +148,11 @@
     "duplicate_in_space": "This space already has this file, maybe in its trash.",
     "invalid_space_name": "A space's name is 1 to 60 characters.",
     "invalid_member_role": "Pick owner, can edit or can view.",
-    "last_space_owner": "A space needs an owner: make someone else one first."
+    "last_space_owner": "A space needs an owner: make someone else one first.",
+    "space_needs_kipitid": "Link your account to kipitid first.",
+    "invalid_space_kind": "Choose what the space is for.",
+    "invalid_space_dates": "Give a first and a last day, in order, or neither.",
+    "space_full": "A space has {{max}} members at most."
   },
   "friends": {
     "requests_one": "{{count}} request",
@@ -226,6 +230,17 @@
     "rename": "Rename the space",
     "save": "Save",
     "deleteLabel": "Delete",
-    "deleteShort": "Its documents go for everyone."
+    "deleteShort": "Its documents go for everyone.",
+    "waiting": "Made in another kipit app",
+    "waitingHint": "Use one here: the same people, with the papers kept in kipitdocs.",
+    "use": "Use {{name}}",
+    "useIt": "Use",
+    "linked": "In every kipit app",
+    "linkedHint": "Its name and members are the same in all of them: whoever joins it in another app sees its documents here.",
+    "connect": "Connect",
+    "connectTitle": "Connect “{{name}}”?",
+    "connectHint": "Makes it a space of every kipit app, with the same people, who must be your friends. Its documents stay as they are, and whoever joins it in another app will see them.",
+    "deleteLinkedShort": "Its documents go for everyone, and the space from every kipit app.",
+    "deleteLinkedHint": "Every document in it is deleted for good, for everyone, including those others added. The space goes from the other kipit apps too: each keeps what it has in it."
   }
 }

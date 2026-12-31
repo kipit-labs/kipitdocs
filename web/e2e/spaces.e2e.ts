@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, home, join, mainNav, navTo, test } from "./fixtures";
-import { befriend, connected, idOf, link, pick } from "./friends";
+import { asKipitid, befriend, connected, idOf, link, pick } from "./friends";
 
 // A space two people share, on the real server (e2e/friends.ts).
 
@@ -141,6 +141,50 @@ test("a space is made, a friend added and removed, and it is left, renamed and d
   await gone.getByRole("button", { name: "Delete the space" }).click();
   await expect(page.getByText("Drop your documents here")).toBeVisible();
   for (const p of [page, bo]) await p.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+async function madeSpace(page: Page, name: string) {
+  const res = await page.request.post("/api/spaces", { data: { name } });
+  expect(res.ok(), "space").toBeTruthy();
+  return ((await res.json()) as { id: string }).id;
+}
+
+test("a space made in another kipit app is used here, and says where it is", async ({ page, account: _ }) => {
+  asKipitid(await madeSpace(page, "Vercors"), true);
+  await connected(page, []);
+  await openSwitcher(page);
+  await expect(page.getByRole("menuitem", { name: "New space" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /^Vercors/ })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "New space" }).click();
+  await page.getByRole("list", { name: "Made in another kipit app" }).getByRole("button", { name: "Use Vercors" }).click();
+  await expect(page).toHaveURL(/\/spaces\/\w+$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await openSwitcher(page);
+  await expect(page.getByRole("menuitem", { name: /^Vercors/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goto(`${page.url()}/settings`);
+  await expect(page.getByText("Its name and members are the same in all of them")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Delete the space" }).click();
+  await expect(page.getByRole("alertdialog", { name: "Delete “Vercors”?" })).toContainText("each keeps what it has in it");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("a space from before is connected to the other kipit apps", async ({ page, account: _ }) => {
+  const id = await madeSpace(page, "Flat");
+  await connected(page, []);
+  await page.route(`**/api/spaces/${id}/connect`, async (route) => {
+    asKipitid(id, false);
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto(`/spaces/${id}/settings`);
+  await page.getByRole("button", { name: "Connect" }).click();
+  const asked = page.getByRole("alertdialog", { name: "Connect “Flat”?" });
+  await expect(asked).toContainText("whoever joins it in another app will see them");
+  await asked.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Its name and members are the same in all of them")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("a space one isn't in leads home", async ({ page, account: _ }) => {

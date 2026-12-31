@@ -31,7 +31,7 @@ export function MoveTo({ doc }: { doc: Doc }) {
       toast(t("spaces.moved", { name: nameOf(s) }));
     },
   });
-  const left = spaces.filter((s) => (doc.space ? s.id !== doc.space.id : !s.personal) && s.role !== "viewer");
+  const left = spaces.filter((s) => (doc.space ? s.id !== doc.space.id : !s.personal) && s.role !== "viewer" && !s.waiting);
   if (left.length === 0) return null;
   const loses = doc.space && t("spaces.moveOut", { name: doc.space.name });
   const sees =

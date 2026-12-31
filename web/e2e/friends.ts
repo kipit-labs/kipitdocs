@@ -19,6 +19,13 @@ export function befriend(...ids: [string, string]) {
   db.close();
 }
 
+/** Makes the space id one kipitid holds, as its sync would: made in another kipit app, and not used here yet if waiting. */
+export function asKipitid(id: string, waiting: boolean) {
+  const db = new DatabaseSync("e2e-data/kipitdocs.db", { timeout: 5000 });
+  db.prepare("UPDATE spaces SET kipitid_space = ?, waiting = ? WHERE id = ?").run(`k-${id}`, waiting ? 1 : 0, id);
+  db.close();
+}
+
 /** Has page's app connected to a kipitid, with these friends. */
 export async function connected(page: Page, friends: { id: string; name: string }[]) {
   await page.route("**/api/auth/state", async (route) => {

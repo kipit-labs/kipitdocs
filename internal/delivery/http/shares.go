@@ -60,6 +60,12 @@ func (a *API) mountSpaces(mux *http.ServeMux, ss *spaces.Service) {
 	mux.HandleFunc("DELETE /api/spaces/{space}", func(w http.ResponseWriter, r *http.Request) {
 		a.reply(w, http.StatusNoContent, nil, ss.Delete(r.Context(), a.me(r).ID, r.PathValue("space")))
 	})
+	mux.HandleFunc("POST /api/spaces/{space}/start", func(w http.ResponseWriter, r *http.Request) {
+		a.reply(w, http.StatusNoContent, nil, ss.Start(r.Context(), a.me(r).ID, r.PathValue("space")))
+	})
+	mux.HandleFunc("POST /api/spaces/{space}/connect", func(w http.ResponseWriter, r *http.Request) {
+		a.reply(w, http.StatusNoContent, nil, ss.Link(r.Context(), a.me(r).ID, r.PathValue("space")))
+	})
 	mux.HandleFunc("GET /api/spaces/{space}/members", func(w http.ResponseWriter, r *http.Request) {
 		members, err := ss.Members(r.Context(), a.me(r).ID, r.PathValue("space"))
 		a.reply(w, http.StatusOK, members, err)

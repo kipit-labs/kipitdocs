@@ -49,7 +49,7 @@ func TestJourneySpace(t *testing.T) {
 	want(t, "add bo", ana.do("PUT", bos, as("editor"), nil), http.StatusNoContent)
 	var list []domain.Space
 	want(t, "bo's spaces", bo.do("GET", "/api/spaces", nil, &list), http.StatusOK)
-	if len(list) != 2 || !list[0].Personal || list[0].Role != domain.Owner || list[1] != (domain.Space{ID: home, Name: "Our home", Role: domain.Editor}) {
+	if len(list) != 2 || !list[0].Personal || list[0].Role != domain.Owner || list[1] != (domain.Space{ID: home, Name: "Our home", Role: domain.Editor, Linked: true}) {
 		t.Errorf("bo's spaces = %+v", list)
 	}
 
@@ -175,7 +175,7 @@ func TestSpaceRoutesByRole(t *testing.T) {
 	want(t, "ana's own to bo", bo.do("GET", "/api/documents?space="+w.idOf("sub-ana"), nil, nil), http.StatusNotFound, "not_found")
 }
 
-// The papers outlive whoever goes; the last one out takes them along.
+// In a space of the app's own, the papers outlive whoever goes; the last one out takes them along.
 func TestJourneySpaceMembersGo(t *testing.T) {
 	w, ana, bo, _ := friends(t)
 	home := newSpace(t, ana, "Home")
@@ -183,6 +183,7 @@ func TestJourneySpaceMembersGo(t *testing.T) {
 	anas, bos := members+w.idOf("sub-ana"), members+w.idOf("sub-bo")
 	want(t, "bo", ana.do("PUT", bos, as("viewer"), nil), http.StatusNoContent)
 	id := addTo(t, ana, home, "lease.pdf", "lease")
+	w.deleteThere()
 	want(t, "no owner left", ana.do("PUT", anas, as("editor"), nil), http.StatusConflict, "last_space_owner")
 	want(t, "two owners", ana.do("PUT", bos, as("owner"), nil), http.StatusNoContent)
 	want(t, "one again", ana.do("PUT", bos, as("viewer"), nil), http.StatusNoContent)

@@ -34,6 +34,7 @@ linters:
             - github.com/kipit-labs/kipitdocs/internal/usecase
             - github.com/kipit-labs/kipitdocs/internal/ids
             - github.com/kipit-labs/kipitid/accounts$
+            - github.com/kipit-labs/kipitid/social/spaces$
         infrastructure:
           files: ["**/internal/infrastructure/**"]
           deny:

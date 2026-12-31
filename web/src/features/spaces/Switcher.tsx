@@ -25,7 +25,7 @@ export function Switcher({ onNew }: { onNew: () => void }) {
       // Someone may have added the person to a space meanwhile: opened, it asks again.
       onOpenChange={(open) => open && void query.refetch()}
     >
-      {query.data?.map((s) => (
+      {query.data?.filter((s) => !s.waiting || s === current).map((s) => (
         <DropdownMenuItem key={s.id} asChild onSelect={() => setOpenMobile(false)}>
           <Link to={s.personal ? "/" : `/spaces/${s.id}`} aria-current={s.id === current?.id ? "page" : undefined}>
             {s.personal ? <User aria-hidden /> : <Users aria-hidden />}

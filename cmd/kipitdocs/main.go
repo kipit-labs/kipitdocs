@@ -170,7 +170,8 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, log *slog
 	}
 	puller := c.Puller(people, sqlite.SyncedFriendships{Store: st})
 	puller.Log = log
-	log.Info("connected to kipitid: its bans, sign-outs, deletions, friendships, blocks and pictures reach kipitdocs")
+	puller.CopySpaces(sqlite.SyncedSpaces{Store: st})
+	log.Info("connected to kipitid: its bans, sign-outs, deletions, friendships, blocks, spaces and pictures reach kipitdocs")
 	return puller, nil
 }
 
@@ -280,6 +281,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 		services.Picture = puller.Picture
 		services.Theme = puller.Theme
 		services.Kipitid = true
+		services.Spaces.Connect(puller.Spaces())
 		go func() {
 			if err := app.sync(ctx); err != nil && ctx.Err() == nil {
 				log.Warn("kipitid's first sync", "err", err)
