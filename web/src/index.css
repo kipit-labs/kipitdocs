@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@kipit-labs/kipitidy/theme.css";
 @import "@kipit-labs/accounts/accounts.css";
+@import "@kipit-labs/social/social.css";
 
 /* Blue (#4f6bff), kipitdocs's slot among the kipit-labs dots. Light mode uses a deeper one so white text on buttons stays
    readable (6:1); dark mode a lighter one, with dark text (6:1). */

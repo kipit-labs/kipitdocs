@@ -40,12 +40,15 @@ func (s *Store) HandOver(ctx context.Context, i accounts.ExternalIdentity) error
 }
 
 // replacePerson deletes person, whom kipitid's sync made and who never signed in here, for account, theirs too: their
-// friendships and their blocks become the account's.
+// friendships, their blocks and what is shared with them become the account's.
 func replacePerson(ctx context.Context, tx bun.Tx, person, account string) error {
 	if err := moveFriendships(ctx, tx, person, account); err != nil {
 		return err
 	}
 	if err := moveBlocks(ctx, tx, person, account); err != nil {
+		return err
+	}
+	if err := moveShares(ctx, tx, person, account); err != nil {
 		return err
 	}
 	_, err := tx.NewDelete().Model((*userRow)(nil)).Where("id = ?", person).Exec(ctx)

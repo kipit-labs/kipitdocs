@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, Plus, Search, Trash2, Undo2 } from "lucide-react";
+import { CircleCheck, FolderSymlink, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
@@ -23,14 +23,19 @@ import { errorMessage } from "@/lib/errors";
 
 import { colorOf, formatDate } from "./format";
 import { Preview, Snippet, StatusBadge, Thumb } from "./parts";
-import { type From, useRestore } from "./trash";
+import { type From, titles, useRestore } from "./trash";
 import { useUpload } from "./useUpload";
 
 /** How often the list is asked again while the server reads some of it. */
 const READING_MS = 2000;
 const ACCEPT = "application/pdf,image/jpeg,image/png";
 
-const titles = { "": "nav.documents", "to-sort": "nav.toSort", trash: "nav.trash" };
+const hints = { "to-sort": "documents.toSortHint", trash: "documents.trashHint", shared: "shares.withMeHint" };
+const empty = {
+  "to-sort": { icon: CircleCheck, title: "documents.toSortEmpty" },
+  trash: { icon: Trash2, title: "documents.trashEmpty" },
+  shared: { icon: FolderSymlink, title: "shares.withMeEmpty" },
+};
 
 /** The documents of a view, searchable by title and text and by tag; those kept have where to add some. */
 export function Documents({ view }: { view: View }) {
@@ -80,7 +85,7 @@ export function Documents({ view }: { view: View }) {
         onFiles={onFiles}
       />
       <PageBody>
-        {view !== "" && <p className="text-sm text-muted-foreground">{t(view === "trash" ? "documents.trashHint" : "documents.toSortHint")}</p>}
+        {view !== "" && <p className="text-sm text-muted-foreground">{t(hints[view])}</p>}
         <InstallCard
           title={t("install.title")}
           description={t("install.description")}
@@ -137,10 +142,7 @@ export function Documents({ view }: { view: View }) {
           filtered ? (
             <EmptyState icon={Search} title={t("documents.noMatch")} description={t("documents.noMatchHint")} />
           ) : view !== "" ? (
-            <EmptyState
-              icon={view === "trash" ? Trash2 : CircleCheck}
-              title={t(view === "trash" ? "documents.trashEmpty" : "documents.toSortEmpty")}
-            />
+            <EmptyState icon={empty[view].icon} title={t(empty[view].title)} />
           ) : (
             <FilePicker
               title={t("documents.dropTitle")}
@@ -260,6 +262,7 @@ function DocGrid({ docs, view }: ListProps) {
           preview={<Preview doc={d} />}
           meta={
             <>
+              {d.shared && <span className="block truncate">{t("shares.by", { name: d.shared.by.name })}</span>}
               {d.date && formatDate(d.date, i18n.language)}
               {d.status !== "read" && (
                 <span className="mt-1 block">
@@ -283,7 +286,7 @@ function DocTable({ docs, view }: ListProps) {
       <TableHeader>
         <TableRow>
           <TableHead className="w-full">{t("documents.title")}</TableHead>
-          <TableHead>{t("documents.tags")}</TableHead>
+          <TableHead>{t(view === "shared" ? "shares.owner" : "documents.tags")}</TableHead>
           <TableHead className="text-right">{t("documents.pages")}</TableHead>
           <TableHead>{t("documents.date")}</TableHead>
           {view === "trash" && <TableHead />}
@@ -307,7 +310,7 @@ function DocTable({ docs, view }: ListProps) {
               </span>
             </TableCell>
             <TableCell>
-              <TagChips tags={d.tags} colorOf={colorOf} max={3} />
+              {d.shared ? d.shared.by.name : <TagChips tags={d.tags} colorOf={colorOf} max={3} />}
             </TableCell>
             <TableCell className="text-right text-muted-foreground tabular-nums">{d.pages || ""}</TableCell>
             <TableCell className="text-muted-foreground">{d.date && formatDate(d.date, i18n.language)}</TableCell>
@@ -341,6 +344,7 @@ function DocList({ docs, view }: ListProps) {
                 {[d.date && formatDate(d.date, i18n.language), d.pages > 0 && t("documents.pageCount", { count: d.pages })].filter(Boolean).join("\u2003")}
               </span>
               <Snippet text={d.snippet} className="line-clamp-2 text-sm text-muted-foreground" />
+              {d.shared && <span className="block text-xs text-muted-foreground">{t("shares.by", { name: d.shared.by.name })}</span>}
               <TagChips tags={d.tags} colorOf={colorOf} />
             </span>
           </Link>

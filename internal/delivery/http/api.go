@@ -13,6 +13,7 @@ import (
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	"github.com/kipit-labs/kipitid/client"
+	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialhttp"
 
 	"github.com/kipit-labs/kipitdocs/internal/config"
@@ -31,6 +32,8 @@ type Services struct {
 	Accounts  *accounts.Service[domain.User]
 	Users     *users.Service
 	Documents *documents.Service
+	// Social makes friends, at kipitid: nil when not connected to it.
+	Social socialhttp.Service
 	// MCP serves AI agents their tools, once the accounts module let them in.
 	MCP http.Handler
 	// PasskeysOff is whether Accounts has no passkeys (the app URL isn't at a domain name): their routes aren't served.
@@ -71,10 +74,15 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	}
 	a.mountAccounts(mux, s)
 	a.mountDocuments(mux, s.Documents)
+	a.mountShares(mux, s.Documents)
 	so := socialhttp.Options{Picture: s.Picture,
 		CurrentUser: func(r *http.Request) (string, bool) { id := a.me(r).ID; return id, id != "" },
 		WriteError:  func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) }}
-	mux.HandleFunc(socialhttp.PictureRoute, so.ServePicture)
+	if s.Social != nil {
+		socialhttp.Mount(mux, s.Social, so)
+	} else {
+		mux.HandleFunc(socialhttp.PictureRoute, so.ServePicture)
+	}
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, accountshttp.CodeNotFound, "no such endpoint", nil)
 	})
@@ -89,9 +97,12 @@ func (a *API) fail(w http.ResponseWriter, err error) { fail(a.log, w, err) }
 // fail answers err: a coded error with its status and code, a kind of failure with the accounts module's code.
 func fail(log *slog.Logger, w http.ResponseWriter, err error) {
 	var ce *domain.Error
+	var se *social.Error
 	switch {
 	case errors.As(err, &ce):
 		writeError(w, status(ce.Kind), ce.Code, ce.Msg, ce.Params)
+	case errors.As(err, &se):
+		writeError(w, status(se.Kind), se.Code, se.Msg, se.Params)
 	case domain.IsKind(err, domain.ErrUnauthorized):
 		writeError(w, http.StatusUnauthorized, accounts.ErrSignedOut.Code, accounts.ErrSignedOut.Msg, nil)
 	case domain.IsKind(err, domain.ErrInvalid):

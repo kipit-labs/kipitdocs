@@ -60,7 +60,7 @@
   "details": {
     "title": "Also in the drawer",
     "list": [
-      { "term": "Yours alone", "text": "Each person sees their own documents. No page of the app shows them to an admin, and nothing is sent to another service to be read. An AI assistant sees yours only if you connect it yourself." },
+      { "term": "Yours alone", "text": "Each person sees their own documents, and those a friend picks to share with them. No page of the app shows them to an admin, and nothing is sent to another service to be read. An AI assistant sees yours only if you connect it yourself." },
       { "term": "The original stays", "text": "PDF, JPEG or PNG, up to 50 MB. The file is kept exactly as you gave it, to open or download." },
       { "term": "No duplicates", "text": "Add the same file a second time and kipitdocs tells you it is already there." },
       { "term": "A trash", "text": "A deleted document can be restored for 30 days." },

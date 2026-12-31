@@ -30,7 +30,7 @@ func (a *API) reply(w http.ResponseWriter, status int, v any, err error) {
 	}
 }
 
-// mountDocuments serves the signed-in person's documents: someone else's is a 404.
+// mountDocuments serves the signed-in person's documents, and to read or edit those shared with them: any other is a 404.
 func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 	mux.HandleFunc("GET /api/documents", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -52,7 +52,7 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 		a.reply(w, http.StatusOK, c, err)
 	})
 	mux.HandleFunc("GET /api/documents/{id}", func(w http.ResponseWriter, r *http.Request) {
-		d, err := ds.Get(r.Context(), a.me(r).ID, r.PathValue("id"))
+		d, err := ds.Reach(r.Context(), a.me(r).ID, r.PathValue("id"))
 		a.reply(w, http.StatusOK, d, err)
 	})
 	mux.HandleFunc("PATCH /api/documents/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -99,7 +99,7 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 		etag := `"` + r.PathValue("id") + `-thumb"`
 		// The browser has it: whose it is is checked, and the bucket isn't asked.
 		if r.Header.Get("If-None-Match") == etag {
-			if _, err := ds.Get(r.Context(), a.me(r).ID, r.PathValue("id")); err != nil {
+			if _, err := ds.Reach(r.Context(), a.me(r).ID, r.PathValue("id")); err != nil {
 				a.fail(w, err)
 				return
 			}
@@ -139,5 +139,24 @@ func (a *API) mountDocuments(mux *http.ServeMux, ds *documents.Service) {
 	})
 	mux.HandleFunc("POST /api/tag-rules/{id}/apply", func(w http.ResponseWriter, r *http.Request) {
 		a.reply(w, http.StatusNoContent, nil, ds.ApplyTagRule(r.Context(), a.me(r).ID, r.PathValue("id")))
+	})
+}
+
+// mountShares serves who a document is shared with, to its owner alone.
+func (a *API) mountShares(mux *http.ServeMux, ds *documents.Service) {
+	mux.HandleFunc("GET /api/documents/{id}/shares", func(w http.ResponseWriter, r *http.Request) {
+		shares, err := ds.Shares(r.Context(), a.me(r).ID, r.PathValue("id"))
+		a.reply(w, http.StatusOK, shares, err)
+	})
+	mux.HandleFunc("PUT /api/documents/{id}/shares/{user}", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Role domain.Role }
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&in); err != nil {
+			a.fail(w, fmt.Errorf("%w: %w", domain.ErrInvalid, err))
+			return
+		}
+		a.reply(w, http.StatusNoContent, nil, ds.Share(r.Context(), a.me(r).ID, r.PathValue("id"), r.PathValue("user"), in.Role))
+	})
+	mux.HandleFunc("DELETE /api/documents/{id}/shares/{user}", func(w http.ResponseWriter, r *http.Request) {
+		a.reply(w, http.StatusNoContent, nil, ds.Unshare(r.Context(), a.me(r).ID, r.PathValue("id"), r.PathValue("user")))
 	})
 }

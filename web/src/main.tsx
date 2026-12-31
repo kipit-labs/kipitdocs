@@ -19,6 +19,7 @@ import { AdminAudit, AdminInvites, AdminLayout, AdminMembers } from "./features/
 import { Document } from "./features/documents/Document";
 import { Documents } from "./features/documents/Documents";
 import { TagRules } from "./features/documents/TagRules";
+import { Friends } from "./features/friends/Friends";
 import { Theme } from "./features/layout/Theme";
 import { Me } from "./features/me/Me";
 
@@ -57,6 +58,8 @@ const router = createBrowserRouter([
       { index: true, element: <Documents key="" view="" /> },
       { path: "to-sort", element: <Documents key="to-sort" view="to-sort" /> },
       { path: "trash", element: <Documents key="trash" view="trash" /> },
+      { path: "shared", element: <Documents key="shared" view="shared" /> },
+      { path: "friends/:person?", element: <Friends /> },
       { path: "tag-rules", element: <TagRules /> },
       { path: "documents/:id", element: <Document /> },
       { path: "settings", element: <Me /> },

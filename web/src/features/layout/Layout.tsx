@@ -1,5 +1,5 @@
 import { useSignOut } from "@kipit-labs/accounts";
-import { Files, Inbox, LogOut, Settings, ShieldCheck, Tags, Trash2, UserRound } from "lucide-react";
+import { Files, FolderSymlink, Inbox, LogOut, Settings, ShieldCheck, Tags, Trash2, UserRound, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { toast } from "sonner";
@@ -13,17 +13,22 @@ import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
 
 import { DemoBanner } from "@/demo/DemoBanner";
 import { useCounts } from "@/features/documents/useCounts";
+import { useRequests } from "@/features/friends/requests";
+import { SocialProvider } from "@/features/friends/SocialProvider";
 import { isAdmin, pictureOf } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useFriendsOn, useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { useOnline } from "@/lib/online";
 
-/** The nav entries, each with the path its pages are under; `tab: false` ones are under More on phones. */
+/** The nav entries, each with the path its pages are under; `tab: false` ones are under More on phones, `friends` ones
+ * there only when people can have some. */
 const items = [
   { href: "/", icon: Files, label: "nav.documents", under: "/documents/" },
   { href: "/to-sort", icon: Inbox, label: "nav.toSort", under: "/to-sort/" },
+  { href: "/shared", icon: FolderSymlink, label: "nav.shared", under: "/shared/", friends: true },
   { href: "/tag-rules", icon: Tags, label: "nav.tagRules", under: "/tag-rules/", tab: false },
   { href: "/trash", icon: Trash2, label: "nav.trash", under: "/trash/", tab: false },
+  { href: "/friends", icon: Users, label: "nav.friends", under: "/friends/", tab: false, friends: true },
   { href: "/settings", icon: Settings, label: "nav.settings", under: "/settings/", tab: false },
   { href: "/admin", icon: ShieldCheck, label: "nav.admin", under: "/admin/", tab: false },
 ];
@@ -35,6 +40,8 @@ export function Layout() {
   const me = useMe();
   const online = useOnline();
   const toSort = useCounts();
+  const friendsOn = useFriendsOn();
+  const requests = useRequests();
   const item = items.find((i) => path === i.href || path.startsWith(i.under));
   // A document's page names itself.
   usePageTitle(path.startsWith("/documents/") ? undefined : item && t(item.label));
@@ -44,11 +51,12 @@ export function Layout() {
       nav={[
         {
           items: items
-            .filter((i) => i.href !== "/admin" || isAdmin(me))
+            .filter((i) => (i.href !== "/admin" || isAdmin(me)) && (!i.friends || friendsOn))
             .map((i) => ({
               href: i.href, icon: i.icon, label: t(i.label), current: path === i.href, active: i === item,
               tab: i.tab,
               ...(i.href === "/to-sort" && toSort > 0 && { badge: toSort, badgeLabel: t("documents.toSortCount", { count: toSort }) }),
+              ...(i.href === "/friends" && requests > 0 && { badge: requests, badgeLabel: t("friends.requests", { count: requests }) }),
             })),
         },
       ]}
@@ -73,7 +81,9 @@ export function Layout() {
         {!online && <span className="block px-4 py-1.5">{t("errors.offlineStale")}</span>}
       </p>
       <div className="flex-1">
-        <Outlet />
+        <SocialProvider>
+          <Outlet />
+        </SocialProvider>
       </div>
       {/* A link opens its page at the top; back and forward, where it was left. */}
       <ScrollRestoration />

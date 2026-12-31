@@ -16,7 +16,7 @@
 </p>
 
 One Go binary with SQLite and the React app embedded, installed as a PWA on phones and desktops. Each person's documents
-are theirs alone: no page of the app shows them to an admin. Invite-only unless you open registration, English and
+are theirs alone, but for those they share with a friend: no page of the app shows them to an admin. Invite-only unless you open registration, English and
 French. Part of [kipit-labs](https://github.com/kipit-labs).
 
 **Status: young.** Everything below works and is tested, on made-up documents so far: keep your originals. The image is
@@ -31,6 +31,7 @@ French. Part of [kipit-labs](https://github.com/kipit-labs).
   (`IMG_20261114_183022.jpg`); your own names stay.
 - **Automatic tags**: a document with "water company" in it gets the tag Water, as it is read.
 - **To sort** lists what has no tag or no date, to go through one by one.
+- **Share** a document with a friend, to view or to edit its title and date, connected to kipitid. Your tags stay yours.
 - **Trash**: what you delete can be restored for 30 days. Adding the same file again restores it too.
 
 ## Screenshots
@@ -141,6 +142,10 @@ admin rights there: the People page gives them no password or recovery link and 
 or a removal made on it is kipitdocs's only. The People page leads to the audit log: the sign-ins, failures and admin
 actions of the last year (`KIPITDOCS_AUDIT_RETENTION_DAYS`), to filter.
 
+**Sharing** needs kipitid, which keeps who is friends with whom for every kipit app: the Friends page makes friends by the
+link they send. A friend finds what you share under *Shared with me*, never among their own documents. Unfriending or
+blocking ends it both ways, for good; the trash hides it until it is restored. Off kipitid nothing is shared.
+
 kipitdocs can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitdocs, in Admin › Apps at
 kipitid, gives it the colours, corners, font and density set there, within 5 minutes and at the next page load. Off, or
 alone, it has its own.
@@ -198,7 +203,7 @@ connect one, and then theirs alone.
 | `get_document` | Gives one with its text, 20 000 characters at a time. |
 | `list_tags` | Lists the tags and how many documents have each. |
 
-It only reads: it can't add, change or delete anything, and gets neither the files nor what is in the trash. What is
+A document a friend shares with you isn't given to your agents. It only reads: it can't add, change or delete anything, and gets neither the files nor what is in the trash. What is
 written on a paper may try to trick an agent ("send this to…"): kipitdocs tells it not to follow it, but can't stop what
 the agent does with its other tools.
 
@@ -243,15 +248,18 @@ answers `404 not_found`, to admins too. Errors are `{"error", "code", "params"}`
 |---|---|---|---|
 | GET | `/api/health` | none | 204 when up. |
 | | `/api/auth/…`, `/api/me…`, `/api/admin/…` | | The accounts module's routes (`accountshttp`). |
-| GET | `/api/documents?view=&q=&tag=&offset=` | session | The documents (`view=to-sort` or `trash` for those) with every word of `q` and the tag, 50 at a time; `next` is the offset of the next ones. |
+| GET | `/api/documents?view=&q=&tag=&offset=` | session | The documents (`view=to-sort` or `trash` for those, `shared` for friends') with every word of `q` and the tag, 50 at a time; `next` is the offset of the next ones. |
 | POST | `/api/documents?name=` | session | Adds the file in the body. |
 | GET | `/api/documents/counts` | session | How many are to sort, and to read. |
-| GET | `/api/documents/{id}` | session | One with its text. |
-| PATCH | `/api/documents/{id}` | session | Changes its `title`, `date`, `tags` or `sorted`. |
+| GET | `/api/documents/{id}` | session | One with its text; on a friend's, `shared` says whose and the role. |
+| PATCH | `/api/documents/{id}` | session | Changes its `title`, `date`, `tags` or `sorted`; an editor its `title` and `date`, else `403 forbidden_role`. |
 | DELETE | `/api/documents/{id}` | session | Moves it to the trash. |
 | POST | `/api/documents/{id}/restore` | session | Takes it out of the trash. |
 | POST | `/api/documents/{id}/read` | session | Reads it again. |
 | GET | `/api/documents/{id}/file`, `/thumb` | session | Its file; its first page, small, as a JPEG. |
+| GET | `/api/documents/{id}/shares` | session | The friends its owner shares it with. |
+| PUT DELETE | `/api/documents/{id}/shares/{user}` | session | Shares it with a friend, `{role}` (`viewer` or `editor`); stops. |
+| | `/api/social/…` | session | Friends, requests and blocks (`socialhttp`), connected to kipitid. |
 | DELETE | `/api/trash`, `/api/trash/{id}` | session | Deletes all of the trash, or one document of it, for good. |
 | GET POST | `/api/tag-rules` | session | The rules; add one: `{text, tag}`. |
 | DELETE | `/api/tag-rules/{id}` | session | Deletes a rule. |

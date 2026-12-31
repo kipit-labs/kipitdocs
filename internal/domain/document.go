@@ -31,7 +31,8 @@ const (
 	Failed  Status = "failed"
 )
 
-// Document is a file a person keeps, with the text read in it. It is its owner's alone.
+// Document is a file a person keeps, with the text read in it. It is its owner's alone, but for the friends they share
+// it with (ShareRepository).
 type Document struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
@@ -57,6 +58,8 @@ type Document struct {
 	Text string `json:"text,omitempty"`
 	// Hash is the SHA-256 of the file.
 	Hash string `json:"-"`
+	// Shared is set on a friend's document, as the person it is shared with sees it: without its tags.
+	Shared *Shared `json:"shared,omitempty"`
 }
 
 // Tag is one of a person's tags and how many of their documents have it.
@@ -73,6 +76,8 @@ const (
 	// ToSort is those kept, read, without a tag or a date, but those Sorted.
 	ToSort View = "to-sort"
 	Trash  View = "trash"
+	// SharedWithMe is their friends' documents, shared with them: none of the others has any.
+	SharedWithMe View = "shared"
 )
 
 // Counts are how many documents a person has to sort and waiting to be read.
@@ -100,6 +105,7 @@ type DocumentFilter struct {
 // anyone else's.
 type DocumentRepository interface {
 	TagRuleRepository
+	ShareRepository
 
 	// AddDocument keeps d, whose file is noted by AddLooseFile; ErrConflict when its owner has the same file.
 	AddDocument(ctx context.Context, owner string, d Document) error

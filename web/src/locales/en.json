@@ -18,7 +18,9 @@
     "signOut": "Sign out",
     "toSort": "To sort",
     "tagRules": "Automatic tags",
-    "trash": "Trash"
+    "trash": "Trash",
+    "shared": "Shared with me",
+    "friends": "Friends"
   },
   "install": {
     "title": "Install kipitdocs",
@@ -115,7 +117,7 @@
   },
   "settings": {
     "theme": "Theme",
-    "private": "Your documents are visible to you only: not even admins see them in the app."
+    "private": "Your documents are visible to you only, and to the friends you share one with: not even admins see them in the app."
   },
   "errors": {
     "generic": "Something went wrong",
@@ -130,6 +132,48 @@
     "invalid_title": "A title is 1 to 200 characters.",
     "invalid_date": "This date is invalid.",
     "invalid_tags": "A document has 20 tags at most, of 40 characters at most.",
-    "invalid_tag_rule": "A rule needs words (100 characters at most) and a tag (40 at most). There can be 100 rules at most."
+    "invalid_tag_rule": "A rule needs words (100 characters at most) and a tag (40 at most). There can be 100 rules at most.",
+    "forbidden_role": "You can't change this: it is shared with you by someone else.",
+    "friends_need_kipitid": "Only people who sign in with kipitid can be friends.",
+    "invalid_role": "Pick what they can do: view or edit.",
+    "not_friend": "You can share with friends only."
+  },
+  "friends": {
+    "requests_one": "{{count}} request",
+    "requests_other": "{{count}} requests",
+    "linkTitle": "Your link",
+    "linkDescription": "Send it to someone so they can add you.",
+    "copy": "Copy your link",
+    "copied": "Link copied",
+    "addTitle": "Add a friend",
+    "addDescription": "Paste the link they sent you. Being friends shows them none of your documents: you pick each one you share.",
+    "linkLabel": "Their link",
+    "notALink": "This isn't a friend link.",
+    "notFound": "Nobody has this link.",
+    "you": "This is your own link: send it to a friend."
+  },
+  "social": {
+    "friends": {
+      "unfriendDescription": "The documents you share with each other stop being shared."
+    },
+    "blocks": {
+      "description": "If you are friends, that ends, in all the kipit apps, and the documents you share with each other stop being shared. They aren't told."
+    }
+  },
+  "shares": {
+    "title": "Shared with",
+    "hint": "Your tags stay yours: friends don't see them.",
+    "add": "Share with a friend",
+    "viewer": "Can view",
+    "editor": "Can edit",
+    "roleOf": "What {{name}} can do",
+    "stop": "Stop sharing with {{name}}",
+    "noFriends": "You have no friends here yet.",
+    "addFriends": "Add friends",
+    "withMeHint": "Documents your friends share with you. They stay theirs.",
+    "withMeEmpty": "Nothing is shared with you",
+    "by": "Shared by {{name}}",
+    "owner": "Shared by",
+    "dated": "Dated {{date}}"
   }
 }
