@@ -76,15 +76,24 @@ export type Doc = {
   snippet?: string;
   /** What was read in it, only when asked for by its id. */
   text?: string;
+  /** On a friend's document, whose it is and what one may do; its tags are then left out. */
+  shared?: { by: Person; role: Role };
 };
+
+/** What a friend may do with a document shared with them: see it, or change its title and date too. */
+export type Role = "viewer" | "editor";
+
+export type Person = { id: string; name: string; picture?: string; avatarId?: string };
+
+export type Share = { user: Person; role: Role };
 
 export type DocEdit = Partial<Pick<Doc, "title" | "date" | "tags" | "sorted">>;
 
 /** The most relevant to a search first, else the latest; next is the offset of the page after. */
 export type DocPage = { documents: Doc[]; next?: number };
 
-/** A part of the documents: those kept, those of them without a tag or a date, those in the trash. */
-export type View = "" | "to-sort" | "trash";
+/** A part of the documents: those kept, those of them without a tag or a date, those in the trash; or those friends share. */
+export type View = "" | "to-sort" | "trash" | "shared";
 
 /** Tags the documents with the words of text, one after the other; missing is how many of them lack the tag. */
 export type TagRule = { id: string; text: string; tag: string; missing: number };
@@ -115,5 +124,9 @@ export const api = {
   deleteTagRule: (id: string) => request<void>(`/tag-rules/${id}`, { method: "DELETE" }),
   applyTagRule: (id: string) => request<void>(`/tag-rules/${id}/apply`, { method: "POST" }),
   readAgain: (id: string) => request<void>(`/documents/${id}/read`, { method: "POST" }),
+  shares: (id: string) => request<Share[]>(`/documents/${id}/shares`),
+  /** Shares it with a friend, or changes their role. */
+  share: (id: string, user: string, role: Role) => request<void>(`/documents/${id}/shares/${user}`, { method: "PUT", body: JSON.stringify({ role }) }),
+  unshare: (id: string, user: string) => request<void>(`/documents/${id}/shares/${user}`, { method: "DELETE" }),
   tags: () => request<Tag[]>("/tags"),
 };

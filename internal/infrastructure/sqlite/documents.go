@@ -32,6 +32,11 @@ type documentRow struct {
 	DeletedAt *time.Time
 	Snippet   string   `bun:"snippet,scanonly"`
 	Tags      []tagRow `bun:"rel:has-many,join:id=document_id"`
+	// Of sharedWith alone.
+	ShareRole  domain.Role `bun:"share_role,scanonly"`
+	ByName     string      `bun:"by_name,scanonly"`
+	ByPicture  string      `bun:"by_picture,scanonly"`
+	ByAvatarID string      `bun:"by_avatar_id,scanonly"`
 }
 
 type tagRow struct {
@@ -46,8 +51,13 @@ func (r documentRow) domain() domain.Document {
 	for i, t := range r.Tags {
 		tags[i] = t.Name
 	}
+	var shared *domain.Shared
+	if r.ShareRole != "" {
+		shared = &domain.Shared{By: domain.Person{ID: r.OwnerID, Name: r.ByName, Picture: r.ByPicture, AvatarID: r.ByAvatarID}, Role: r.ShareRole}
+	}
 	return domain.Document{ID: r.ID, Title: r.Title, Type: r.Type, Size: r.Size, Pages: r.Pages, Date: r.Date, Tags: tags,
-		Status: r.Status, Thumb: r.Thumb, CreatedAt: r.CreatedAt, Sorted: r.Sorted, DeletedAt: r.DeletedAt, Snippet: r.Snippet, Text: r.Text, Hash: r.Hash}
+		Status: r.Status, Thumb: r.Thumb, CreatedAt: r.CreatedAt, Sorted: r.Sorted, DeletedAt: r.DeletedAt, Snippet: r.Snippet, Text: r.Text, Hash: r.Hash,
+		Shared: shared}
 }
 
 func (s *Store) AddDocument(ctx context.Context, owner string, d domain.Document) error {
@@ -77,7 +87,12 @@ func byName(q *bun.SelectQuery) *bun.SelectQuery { return q.OrderExpr("lower(t.n
 
 func (s *Store) ListDocuments(ctx context.Context, owner string, f domain.DocumentFilter) ([]domain.Document, error) {
 	var rows []documentRow
-	q := s.db.NewSelect().Model(&rows).ExcludeColumn("text").Relation("Tags", byName).Where("d.owner_id = ?", owner).Where(views[f.View])
+	q := s.db.NewSelect().Model(&rows).ExcludeColumn("text")
+	if f.View == domain.SharedWithMe {
+		q = sharedWith(q, owner)
+	} else {
+		q = q.Relation("Tags", byName).Where("d.owner_id = ?", owner).Where(views[f.View])
+	}
 	if len(f.Words) > 0 {
 		terms := make([]string, len(f.Words))
 		for i, w := range f.Words { // letters and digits alone, and quoted: no word is an operator of FTS5

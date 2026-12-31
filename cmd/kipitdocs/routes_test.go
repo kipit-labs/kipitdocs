@@ -10,6 +10,7 @@ import (
 	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	"github.com/kipit-labs/kipitid/accounts/smtp/smtptest"
 	"github.com/kipit-labs/kipitid/client/clienttest"
+	"github.com/kipit-labs/kipitid/social/socialhttp"
 
 	"github.com/kipit-labs/kipitdocs/internal/config"
 	"github.com/kipit-labs/kipitdocs/internal/domain"
@@ -67,28 +68,47 @@ func (noHome) SignOutURL(context.Context, string) (string, error) { return "", n
 
 // ownRoutes are kipitdocs's own API routes and who may call them.
 var ownRoutes = map[string]access{
-	"GET /api/health":                     public,
-	"GET /api/auth/oidc/start":            public,
-	"GET /api/auth/oidc/callback":         public,
-	"POST /api/kipitid/poke":              public,
-	"GET /api/social/people/{id}/picture": member,
-	"GET /api/documents":                  member,
-	"POST /api/documents":                 member,
-	"GET /api/documents/{id}":             member,
-	"PATCH /api/documents/{id}":           member,
-	"DELETE /api/documents/{id}":          member,
-	"POST /api/documents/{id}/read":       member,
-	"GET /api/documents/{id}/file":        member,
-	"GET /api/documents/{id}/thumb":       member,
-	"GET /api/documents/counts":           member,
-	"POST /api/documents/{id}/restore":    member,
-	"DELETE /api/trash":                   member,
-	"DELETE /api/trash/{id}":              member,
-	"GET /api/tag-rules":                  member,
-	"POST /api/tag-rules":                 member,
-	"DELETE /api/tag-rules/{id}":          member,
-	"POST /api/tag-rules/{id}/apply":      member,
-	"GET /api/tags":                       member,
+	"GET /api/health":                          public,
+	"GET /api/auth/oidc/start":                 public,
+	"GET /api/auth/oidc/callback":              public,
+	"POST /api/kipitid/poke":                   public,
+	"GET /api/social/people/{id}/picture":      member,
+	"GET /api/social/people/{id}":              member,
+	"GET /api/social/connections":              member,
+	"PUT /api/social/friends/{id}":             member,
+	"DELETE /api/social/friends/{id}":          member,
+	"GET /api/social/blocks":                   member,
+	"PUT /api/social/blocks/{id}":              member,
+	"DELETE /api/social/blocks/{id}":           member,
+	"GET /api/documents/{id}/shares":           member,
+	"PUT /api/documents/{id}/shares/{user}":    member,
+	"DELETE /api/documents/{id}/shares/{user}": member,
+	"GET /api/documents":                       member,
+	"POST /api/documents":                      member,
+	"GET /api/documents/{id}":                  member,
+	"PATCH /api/documents/{id}":                member,
+	"DELETE /api/documents/{id}":               member,
+	"POST /api/documents/{id}/read":            member,
+	"GET /api/documents/{id}/file":             member,
+	"GET /api/documents/{id}/thumb":            member,
+	"GET /api/documents/counts":                member,
+	"POST /api/documents/{id}/restore":         member,
+	"DELETE /api/trash":                        member,
+	"DELETE /api/trash/{id}":                   member,
+	"GET /api/tag-rules":                       member,
+	"POST /api/tag-rules":                      member,
+	"DELETE /api/tag-rules/{id}":               member,
+	"POST /api/tag-rules/{id}/apply":           member,
+	"GET /api/tags":                            member,
+}
+
+// The social module's routes are all listed, so one it adds can't go unchecked.
+func TestSocialRoutesListed(t *testing.T) {
+	for _, route := range socialhttp.Routes {
+		if _, ok := ownRoutes[route]; !ok {
+			t.Errorf("ownRoutes lacks %s", route)
+		}
+	}
 }
 
 // split is a route's method and path; MCP's has none, being any.

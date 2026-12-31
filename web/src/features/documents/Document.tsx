@@ -19,12 +19,15 @@ import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 
 import { DemoFrame } from "@/demo/DemoFrame";
 import { TopBar } from "@/features/layout/TopBar";
+import { useFriendsOn } from "@/lib/auth";
 import { api, ApiError, type Doc, type DocEdit, fileURL } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
+import { formatDate } from "./format";
 import { StatusBadge } from "./parts";
+import { Sharing } from "./Sharing";
 import { TagField } from "./TagField";
-import { type From, useRestore } from "./trash";
+import { type From, titles, useRestore } from "./trash";
 
 const READING_MS = 2000;
 const Frame = import.meta.env.MODE === "demo" ? DemoFrame : "iframe";
@@ -68,7 +71,9 @@ function Shown({ doc }: { doc: Doc }) {
   const navigate = useNavigate();
   const file = fileURL(doc.id);
   const from = useLocation().state as From | null;
-  const back = `/${from?.view ?? ""}`;
+  const friendsOn = useFriendsOn();
+  const view = from?.view ?? (doc.shared ? "shared" : "");
+  const back = `/${view}`;
   // Going through what is to sort, the document after this one.
   const at = from?.view === "to-sort" ? from.ids.indexOf(doc.id) : -1;
   const next = at >= 0 ? from?.ids[at + 1] : undefined;
@@ -105,7 +110,7 @@ function Shown({ doc }: { doc: Doc }) {
   return (
     <>
       <TopBar
-        crumbs={[{ label: t(from?.view === "to-sort" ? "nav.toSort" : from?.view === "trash" ? "nav.trash" : "nav.documents"), link: <Link to={back} /> }, { label: doc.title }]}
+        crumbs={[{ label: t(titles[view]), link: <Link to={back} /> }, { label: doc.title }]}
         actions={
           <>
             <Button asChild variant="outline" size="sm">
@@ -156,7 +161,8 @@ function Shown({ doc }: { doc: Doc }) {
             !phone && <Frame src={file} title={t("documents.preview", { title: doc.title })} className="h-[80svh] w-full rounded-xl border bg-muted" />
           )}
           <div className="space-y-4">
-            {!doc.deletedAt && <Details doc={doc} />}
+            {!doc.deletedAt && (doc.shared?.role === "viewer" ? <Seen doc={doc} /> : <Details doc={doc} />)}
+            {friendsOn && !doc.shared && !doc.deletedAt && <Sharing doc={doc} />}
             <Section
               title={t("documents.text")}
               actions={<StatusBadge doc={doc} />}
@@ -175,12 +181,12 @@ function Shown({ doc }: { doc: Doc }) {
               <span className="mr-auto text-sm text-muted-foreground">
                 {[doc.pages > 0 && t("documents.pageCount", { count: doc.pages }), formatBytes(doc.size, i18n.language)].filter(Boolean).join("\u2003")}
               </span>
-              {doc.status !== "waiting" && !doc.deletedAt && (
+              {doc.status !== "waiting" && !doc.deletedAt && !doc.shared && (
                 <Button variant="outline" size="sm" loading={readAgain.isPending} onClick={() => readAgain.mutate()}>
                   {t("documents.readAgain")}
                 </Button>
               )}
-              {doc.deletedAt ? (
+              {doc.shared ? null : doc.deletedAt ? (
                 <ConfirmDialog
                   trigger={
                     <Button variant="destructive" size="sm" loading={remove.isPending}>
@@ -219,7 +225,17 @@ function Bar({ text, children }: { text: string; children: ReactNode }) {
   );
 }
 
-/** What can be changed about a document, each change saved as it is made. */
+/** A friend's document one may only look at: whose it is, and its date. */
+function Seen({ doc }: { doc: Doc }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <Section title={t("documents.details")} description={doc.shared && t("shares.by", { name: doc.shared.by.name })}>
+      {doc.date && <p className="text-sm">{t("shares.dated", { date: formatDate(doc.date, i18n.language) })}</p>}
+    </Section>
+  );
+}
+
+/** What can be changed about a document, each change saved as it is made; the tags of a friend's are theirs. */
 function Details({ doc }: { doc: Doc }) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
@@ -253,6 +269,7 @@ function Details({ doc }: { doc: Doc }) {
   return (
     <Section
       title={t("documents.details")}
+      description={doc.shared && t("shares.by", { name: doc.shared.by.name })}
       actions={
         <span role="status" className="text-sm text-muted-foreground">
           {save.isSuccess && t("documents.saved")}
@@ -274,7 +291,7 @@ function Details({ doc }: { doc: Doc }) {
           locale={i18n.language === "fr" ? fr : enGB}
           onChange={(date) => save.mutate({ date })}
         />
-        <TagField tags={doc.tags} known={tags.map((o) => o.name)} onChange={changeTags} />
+        {!doc.shared && <TagField tags={doc.tags} known={tags.map((o) => o.name)} onChange={changeTags} />}
       </div>
     </Section>
   );

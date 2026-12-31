@@ -106,9 +106,13 @@ type Page struct {
 	Next      int               `json:"next,omitempty"`
 }
 
-// List is owner's documents of view with every word of q and tag, when given, from offset on.
+// List is owner's documents of view, or for SharedWithMe their friends', with every word of q and tag, when given, from offset on.
 func (s *Service) List(ctx context.Context, owner string, view domain.View, q, tag string, offset int) (Page, error) {
-	if view != domain.ToSort && view != domain.Trash {
+	switch view {
+	case domain.ToSort, domain.Trash:
+	case domain.SharedWithMe: // its tags are its owner's: it isn't found by them
+		tag = ""
+	default:
 		view = domain.Kept
 	}
 	words := domain.Words(q)
@@ -129,13 +133,14 @@ func (s *Service) Counts(ctx context.Context, owner string) (domain.Counts, erro
 	return s.repo.CountDocuments(ctx, owner)
 }
 
+// Get is owner's own document: what an agent may read.
 func (s *Service) Get(ctx context.Context, owner, id string) (domain.Document, error) {
 	return s.repo.GetDocument(ctx, owner, id)
 }
 
-// Open is the document and its file.
-func (s *Service) Open(ctx context.Context, owner, id string) (domain.Document, io.ReadSeekCloser, error) {
-	d, err := s.repo.GetDocument(ctx, owner, id)
+// Open is the document in me's Reach and its file.
+func (s *Service) Open(ctx context.Context, me, id string) (domain.Document, io.ReadSeekCloser, error) {
+	d, err := s.Reach(ctx, me, id)
 	if err != nil {
 		return d, nil, err
 	}
@@ -153,18 +158,22 @@ type Edit struct {
 	Sorted *bool `json:"sorted"`
 }
 
-// OpenThumb is the thumbnail of owner's document id.
-func (s *Service) OpenThumb(ctx context.Context, owner, id string) (io.ReadSeekCloser, error) {
-	if _, err := s.repo.GetDocument(ctx, owner, id); err != nil {
+// OpenThumb is the thumbnail of the document id in me's Reach.
+func (s *Service) OpenThumb(ctx context.Context, me, id string) (io.ReadSeekCloser, error) {
+	if _, err := s.Reach(ctx, me, id); err != nil {
 		return nil, err
 	}
 	return s.files.OpenThumb(ctx, id)
 }
 
-func (s *Service) Edit(ctx context.Context, owner, id string, e Edit) (domain.Document, error) {
-	d, err := s.repo.GetDocument(ctx, owner, id)
+// Edit changes the document id in me's Reach; one shared with them as Editor, its title and date alone.
+func (s *Service) Edit(ctx context.Context, me, id string, e Edit) (domain.Document, error) {
+	d, err := s.Reach(ctx, me, id)
 	if err != nil {
 		return d, err
+	}
+	if d.Shared != nil && (d.Shared.Role != domain.Editor || e.Tags != nil || e.Sorted != nil) {
+		return d, domain.ErrRole
 	}
 	if e.Title != nil {
 		d.Title = strings.TrimSpace(*e.Title)
@@ -196,7 +205,10 @@ func (s *Service) Edit(ctx context.Context, owner, id string, e Edit) (domain.Do
 	if e.Sorted != nil {
 		d.Sorted = *e.Sorted
 	}
-	return d, s.repo.EditDocument(ctx, owner, d)
+	if d.Shared != nil {
+		return d, s.repo.EditShared(ctx, me, d)
+	}
+	return d, s.repo.EditDocument(ctx, me, d)
 }
 
 // Trash moves the document to the trash, where it stays trashTime.

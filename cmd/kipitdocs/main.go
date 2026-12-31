@@ -21,6 +21,7 @@ import (
 	"github.com/kipit-labs/kipitid/accounts/security"
 	"github.com/kipit-labs/kipitid/accounts/smtp"
 	kipitidclient "github.com/kipit-labs/kipitid/client"
+	"github.com/kipit-labs/kipitid/social"
 
 	"github.com/kipit-labs/kipitdocs/internal/config"
 	httpdelivery "github.com/kipit-labs/kipitdocs/internal/delivery/http"
@@ -272,6 +273,8 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 			}
 			return acc.FinishLinks(ctx)
 		}
+		friends := social.NewService(st, time.Now)
+		services.Social = kipitid.Friends{Friends: puller.Friends(friends), Local: friends, People: st.People(cfg.OIDCIssuer)}
 		services.Poke = puller.Poke
 		services.Picture = puller.Picture
 		services.Theme = puller.Theme

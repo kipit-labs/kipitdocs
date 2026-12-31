@@ -60,7 +60,7 @@
   "details": {
     "title": "Aussi dans le tiroir",
     "list": [
-      { "term": "Rien qu'à vous", "text": "Chacun voit ses propres documents. Aucune page de l'application ne les montre à un administrateur, et rien n'est envoyé à un autre service pour être lu. Un assistant IA ne voit les vôtres que si vous le connectez vous-même." },
+      { "term": "Rien qu'à vous", "text": "Chacun voit ses propres documents, et ceux qu'un ami choisit de partager avec lui. Aucune page de l'application ne les montre à un administrateur, et rien n'est envoyé à un autre service pour être lu. Un assistant IA ne voit les vôtres que si vous le connectez vous-même." },
       { "term": "L'original reste", "text": "PDF, JPEG ou PNG, jusqu'à 50 Mo. Le fichier est gardé tel que vous l'avez donné, à ouvrir ou à télécharger." },
       { "term": "Pas de doublons", "text": "Ajoutez deux fois le même fichier : kipitdocs vous dit qu'il est déjà là." },
       { "term": "Une corbeille", "text": "Un document supprimé peut être restauré pendant 30 jours." },

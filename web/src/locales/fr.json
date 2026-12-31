@@ -18,7 +18,9 @@
     "signOut": "Se déconnecter",
     "toSort": "À trier",
     "tagRules": "Étiquettes automatiques",
-    "trash": "Corbeille"
+    "trash": "Corbeille",
+    "shared": "Partagés",
+    "friends": "Amis"
   },
   "install": {
     "title": "Installer kipitdocs",
@@ -118,7 +120,7 @@
   },
   "settings": {
     "theme": "Thème",
-    "private": "Vos documents ne sont visibles que par vous : même les administrateurs ne les voient pas dans l'app."
+    "private": "Vos documents ne sont visibles que par vous, et par les amis avec qui vous en partagez un : même les administrateurs ne les voient pas dans l'app."
   },
   "errors": {
     "generic": "Une erreur est survenue",
@@ -133,6 +135,49 @@
     "invalid_title": "Un titre fait de 1 à 200 caractères.",
     "invalid_date": "Cette date n'est pas valide.",
     "invalid_tags": "Un document a 20 étiquettes au plus, de 40 caractères au plus.",
-    "invalid_tag_rule": "Une règle a besoin de mots (100 caractères au plus) et d'une étiquette (40 au plus). Il y a 100 règles au plus."
+    "invalid_tag_rule": "Une règle a besoin de mots (100 caractères au plus) et d'une étiquette (40 au plus). Il y a 100 règles au plus.",
+    "forbidden_role": "Vous ne pouvez pas modifier ceci : quelqu'un d'autre le partage avec vous.",
+    "friends_need_kipitid": "Seules les personnes qui se connectent avec kipitid peuvent être amies.",
+    "invalid_role": "Choisissez ce que la personne peut faire : voir ou modifier.",
+    "not_friend": "Vous ne pouvez partager qu'avec vos amis."
+  },
+  "friends": {
+    "requests_one": "{{count}} demande",
+    "requests_many": "{{count}} demandes",
+    "requests_other": "{{count}} demandes",
+    "linkTitle": "Votre lien",
+    "linkDescription": "Envoyez-le à quelqu'un pour qu'il puisse vous ajouter.",
+    "copy": "Copier votre lien",
+    "copied": "Lien copié",
+    "addTitle": "Ajouter un ami",
+    "addDescription": "Collez le lien qu'on vous a envoyé. Être amis ne montre aucun de vos documents : vous choisissez chacun de ceux que vous partagez.",
+    "linkLabel": "Son lien",
+    "notALink": "Ce n'est pas un lien d'ami.",
+    "notFound": "Personne n'a ce lien.",
+    "you": "C'est votre propre lien : envoyez-le à un ami."
+  },
+  "social": {
+    "friends": {
+      "unfriendDescription": "Les documents que vous partagez entre vous ne le seront plus."
+    },
+    "blocks": {
+      "description": "Si vous êtes amis, cela prend fin, dans toutes les applications kipit, et les documents que vous partagez entre vous ne le seront plus. Cette personne n'est pas prévenue."
+    }
+  },
+  "shares": {
+    "title": "Partagé avec",
+    "hint": "Vos étiquettes restent à vous : vos amis ne les voient pas.",
+    "add": "Partager avec un ami",
+    "viewer": "Peut voir",
+    "editor": "Peut modifier",
+    "roleOf": "Ce que {{name}} peut faire",
+    "stop": "Ne plus partager avec {{name}}",
+    "noFriends": "Vous n'avez pas encore d'amis ici.",
+    "addFriends": "Ajouter des amis",
+    "withMeHint": "Les documents que vos amis partagent avec vous. Ils restent à eux.",
+    "withMeEmpty": "Rien n'est partagé avec vous",
+    "by": "Partagé par {{name}}",
+    "owner": "Partagé par",
+    "dated": "Daté du {{date}}"
   }
 }
