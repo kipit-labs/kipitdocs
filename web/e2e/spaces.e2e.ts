@@ -20,29 +20,33 @@ async function add(page: Page, name: string) {
   await (await chooser).setFiles(`../internal/infrastructure/ocr/testdata/${name}`);
 }
 
-test("a space is made, a friend added, a document moved in and out, and left", async ({ page, account: _, stranger: bo, baseURL }) => {
+/** Ana and Bo, friends, and the space she makes, its members open. */
+async function makeSpace(page: Page, bo: Page, baseURL: string | undefined) {
   await join(bo, baseURL, "Bo");
   const [anaID, boID] = [await idOf(page), await idOf(bo)];
   befriend(anaID, boID);
   await connected(page, [{ id: boID, name: "Bo" }]);
   await connected(bo, [{ id: anaID, name: "Ana" }]);
-
   await openSwitcher(page);
   await page.getByRole("menuitem", { name: "New space" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Our home");
   await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
+}
+
+async function addBo(page: Page) {
   const invite = page.getByRole("button", { name: "Add someone" });
   await invite.click();
   await pick(page, "Add a friend", "Bo");
   await expect(invite).toBeFocused();
-  const members = page.getByRole("list", { name: "Members" });
-  await expect(members.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("list", { name: "Members" }).getByRole("listitem")).toHaveCount(2);
+}
+
+test("a document is moved into a space, read and changed there, and moved out", async ({ page, account: _, stranger: bo, baseURL }) => {
+  await makeSpace(page, bo, baseURL);
+  await addBo(page);
   await pick(page, "What Bo can do", "Can view");
   await expect(page.getByRole("combobox", { name: "What Bo can do" })).toHaveText("Can view");
-  await invite.click();
-  await expect(page.getByText("All your friends are already here.")).toBeVisible();
-  await page.keyboard.press("Escape");
 
   // A document of her own, moved in once told who will see it.
   await openSwitcher(page);
@@ -59,7 +63,8 @@ test("a space is made, a friend added, a document moved in and out, and left", a
   // Bo, a viewer, looks and changes nothing.
   await openSwitcher(bo);
   await bo.getByRole("menuitem", { name: /^Our home/ }).click();
-  await expect(home(bo)).toBeVisible();
+  // Until then the menu is closing: it would take the focus back from the next page.
+  await expect(bo.getByRole("heading", { name: "Documents", level: 1 })).toBeFocused();
   await expect(bo.getByRole("button", { name: "Add documents" })).toHaveCount(0);
   await expect(mainNav(bo).getByRole("link", { name: /^To sort/ })).toHaveCount(0);
   await link(bo, /^letter/).click();
@@ -85,13 +90,26 @@ test("a space is made, a friend added, a document moved in and out, and left", a
   await expect(link(bo, /^letter/)).toBeVisible();
   await expect(link(bo, /^receipt/)).toHaveCount(0);
 
-  // Ana takes hers back; Bo's own documents were never touched. He leaves.
+  // Ana takes hers back.
   await link(page, /^letter/).click();
   await pick(page, "Move to another space", "My documents");
   const back = page.getByRole("alertdialog", { name: "Move “letter” to My documents?" });
   await expect(back).toContainText("The others in Our home no longer see it.");
   await back.getByRole("button", { name: "Move" }).click();
   await expect(page).toHaveURL(/^[^/]*\/\/[^/]+\/documents\/\w+$/);
+  for (const p of [page, bo]) await p.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("a space is made, a friend added and removed, and it is left, renamed and deleted", async ({ page, account: _, stranger: bo, baseURL }) => {
+  await makeSpace(page, bo, baseURL);
+  await addBo(page);
+  await page.getByRole("button", { name: "Add someone" }).click();
+  await expect(page.getByText("All your friends are already here.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Bo leaves: not his to rename or delete.
+  await openSwitcher(bo);
+  await bo.getByRole("menuitem", { name: /^Our home/ }).click();
   await navTo(bo, "Settings");
   await expect(bo.getByRole("button", { name: "Delete the space" })).toHaveCount(0);
   await expect(bo.getByRole("button", { name: "Change" })).toHaveCount(0);
@@ -100,13 +118,10 @@ test("a space is made, a friend added, a document moved in and out, and left", a
   await expect(bo.getByText("Drop your documents here")).toBeVisible();
 
   // Added back, she takes him out. Alone in it, she renames it, then deletes it, its name typed.
-  await openSwitcher(page);
-  await page.getByRole("menuitem", { name: /^Our home/ }).click();
-  await navTo(page, "Members");
+  await page.reload();
+  const members = page.getByRole("list", { name: "Members" });
   await expect(members.getByRole("listitem")).toHaveText([/Ana \(you\)/]);
-  await invite.click();
-  await pick(page, "Add a friend", "Bo");
-  await expect(members.getByRole("listitem")).toHaveCount(2);
+  await addBo(page);
   await page.getByRole("button", { name: "Actions for Bo" }).click();
   await page.getByRole("menuitem", { name: "Remove from the space" }).click();
   await expect(members.getByRole("listitem")).toHaveCount(1);
@@ -122,7 +137,7 @@ test("a space is made, a friend added, a document moved in and out, and left", a
   const gone = page.getByRole("alertdialog", { name: "Delete “The flat”?" });
   await gone.getByRole("textbox").fill("The flat");
   await gone.getByRole("button", { name: "Delete the space" }).click();
-  await expect(link(page, /^letter/)).toBeVisible();
+  await expect(page.getByText("Drop your documents here")).toBeVisible();
   for (const p of [page, bo]) await p.unrouteAll({ behavior: "ignoreErrors" });
 });
 
