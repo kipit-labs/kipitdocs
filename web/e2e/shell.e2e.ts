@@ -1,22 +1,26 @@
 import { existsSync, readFileSync } from "node:fs";
 
-import { expect, home, mainNav, navTo, test } from "./fixtures";
+import { expect, home, mainNav, navTo, openSettings, test, unfold } from "./fixtures";
 
 // From 768px a sidebar (icons only until 1024px), on phones a tab bar. Each page names the tab and takes the focus to
 // its heading.
 test("the shell leads to every page in both layouts", async ({ page, account: _, phone }) => {
   await expect(home(page)).toBeVisible();
   await expect(page).toHaveTitle("Documents");
-  await expect(mainNav(page).getByRole("link")).toHaveText(
-    phone ? ["Documents", "To sort"] : ["Documents", "To sort", "Automatic tags", "Trash", "Settings"],
-  );
+  // What sets the app up is folded, until opened.
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Documents", "To sort"]);
+  if (!phone) {
+    await unfold(mainNav(page));
+    await expect(mainNav(page).getByRole("link")).toHaveText(["Documents", "To sort", "Automatic tags", "Trash"]);
+  }
   for (const name of ["To sort", "Automatic tags", "Trash"]) {
     await navTo(page, name);
     await expect(page.getByRole("heading", { name, level: 1 })).toBeFocused();
     await expect(page).toHaveTitle(`${name}`);
   }
-  await navTo(page, "Settings");
+  await openSettings(page);
   await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeFocused();
+  await expect(page).toHaveTitle("Account");
   await navTo(page, "Documents");
   await expect(home(page)).toBeFocused();
   await expect(mainNav(page).getByRole("link", { name: "Documents", exact: true })).toHaveAttribute("aria-current", "page");

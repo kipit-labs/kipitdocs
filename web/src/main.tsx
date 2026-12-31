@@ -15,7 +15,7 @@ import i18n from "./i18n";
 import { App } from "./App";
 import { ApiError } from "./lib/api";
 import { errorMessage } from "./lib/errors";
-import { AdminAudit, AdminInvites, AdminLayout, AdminMembers } from "./features/admin/Admin";
+import { AdminAudit, AdminLayout, AdminMembers } from "./features/admin/Admin";
 import { Document } from "./features/documents/Document";
 import { Documents } from "./features/documents/Documents";
 import { TagRules } from "./features/documents/TagRules";
@@ -23,6 +23,7 @@ import { Friends } from "./features/friends/Friends";
 import { Theme } from "./features/layout/Theme";
 import { Me } from "./features/me/Me";
 import { Members } from "./features/spaces/Members";
+import { SpaceSettings } from "./features/spaces/SpaceSettings";
 
 // A 401 anywhere means the session (or the sign-in waiting for its second step) is gone: re-check auth to show the
 // sign-in. An admin action asking for a fresh second factor turns the admin pages to asking for one.
@@ -66,7 +67,7 @@ const router = createBrowserRouter([
     element: <App />,
     children: [
       ...spacePages,
-      { path: "spaces/:space", children: [...spacePages, { path: "members", element: <Members /> }] },
+      { path: "spaces/:space", children: [...spacePages, { path: "members", element: <Members /> }, { path: "settings", element: <SpaceSettings /> }] },
       { path: "shared", element: <Documents key="shared" view="shared" /> },
       { path: "friends/:person?", element: <Friends /> },
       { path: "settings", element: <Me /> },
@@ -75,7 +76,7 @@ const router = createBrowserRouter([
         element: <AdminLayout />,
         children: [
           { index: true, element: <AdminMembers /> },
-          { path: "invites", element: <AdminInvites /> },
+          { path: "invites", element: <Navigate to="/admin" replace /> }, // a page of its own once
           { path: "audit", element: <AdminAudit /> },
         ],
       },

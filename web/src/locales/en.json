@@ -12,7 +12,7 @@
     "skip": "Skip to content",
     "sidebar": "Show or hide the sidebar",
     "settings": "Settings",
-    "admin": "Members and invites",
+    "admin": "Admin",
     "user": "{{name}}, account menu",
     "account": "Account",
     "signOut": "Sign out",
@@ -21,7 +21,11 @@
     "trash": "Trash",
     "shared": "Shared with me",
     "friends": "Friends",
-    "members": "Members"
+    "members": "Members",
+    "organize": "Organize",
+    "space": "This space",
+    "people": "People",
+    "audit": "Audit log"
   },
   "install": {
     "title": "Install kipitdocs",
@@ -105,7 +109,8 @@
     "quoted": "“{{text}}”",
     "apply_one": "Tag {{count}} document already here",
     "apply_other": "Tag {{count}} documents already here",
-    "delete": "Delete the rule “{{text}}”"
+    "delete": "Delete the rule “{{text}}”",
+    "about": "A document with these words gets the tag when it is read."
   },
   "demo": {
     "banner": "Demo with made-up papers. It all runs in this tab, yours included, and reloading starts it over.",
@@ -195,7 +200,7 @@
     "empty": "Nothing here yet",
     "membersHint": "Everyone here sees every document of the space. Editors add, change and delete them; owners also manage members and move documents out.",
     "add": "Add a friend",
-    "remove": "Remove {{name}}",
+    "remove": "Remove from the space",
     "leave": "Leave",
     "leaveTitle": "Leave “{{name}}”?",
     "leaveHint": "You no longer see its documents. Those you added stay there.",
@@ -210,6 +215,16 @@
     "moveUnshares": "It is no longer shared with friends on its own.",
     "moveInAlone": "You are alone there for now: whoever joins will see it, with its tags.",
     "moveOut": "The others in {{name}} no longer see it.",
-    "moved": "Moved to {{name}}"
+    "moved": "Moved to {{name}}",
+    "addSomeone": "Add someone",
+    "addHint": "They can add, change and delete documents, until you say otherwise.",
+    "allIn": "All your friends are already here.",
+    "nameYou": "{{name}} (you)",
+    "actions": "Actions for {{name}}",
+    "change": "Change",
+    "rename": "Rename the space",
+    "save": "Save",
+    "deleteLabel": "Delete",
+    "deleteShort": "Its documents go for everyone."
   }
 }

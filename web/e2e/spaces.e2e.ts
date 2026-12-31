@@ -32,11 +32,17 @@ test("a space is made, a friend added, a document moved in and out, and left", a
   await page.getByRole("dialog").getByLabel("Name").fill("Our home");
   await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
+  const invite = page.getByRole("button", { name: "Add someone" });
+  await invite.click();
   await pick(page, "Add a friend", "Bo");
+  await expect(invite).toBeFocused();
   const members = page.getByRole("list", { name: "Members" });
   await expect(members.getByRole("listitem")).toHaveCount(2);
   await pick(page, "What Bo can do", "Can view");
   await expect(page.getByRole("combobox", { name: "What Bo can do" })).toHaveText("Can view");
+  await invite.click();
+  await expect(page.getByText("All your friends are already here.")).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // A document of her own, moved in once told who will see it.
   await openSwitcher(page);
@@ -86,20 +92,35 @@ test("a space is made, a friend added, a document moved in and out, and left", a
   await expect(back).toContainText("The others in Our home no longer see it.");
   await back.getByRole("button", { name: "Move" }).click();
   await expect(page).toHaveURL(/^[^/]*\/\/[^/]+\/documents\/\w+$/);
-  await navTo(bo, "Members");
+  await navTo(bo, "Settings");
+  await expect(bo.getByRole("button", { name: "Delete the space" })).toHaveCount(0);
+  await expect(bo.getByRole("button", { name: "Change" })).toHaveCount(0);
   await bo.getByRole("button", { name: "Leave" }).click();
   await bo.getByRole("alertdialog", { name: "Leave “Our home”?" }).getByRole("button", { name: "Leave" }).click();
   await expect(bo.getByText("Drop your documents here")).toBeVisible();
 
-  // Alone in it, she deletes it, its name typed.
+  // Added back, she takes him out. Alone in it, she renames it, then deletes it, its name typed.
   await openSwitcher(page);
   await page.getByRole("menuitem", { name: /^Our home/ }).click();
   await navTo(page, "Members");
+  await expect(members.getByRole("listitem")).toHaveText([/Ana \(you\)/]);
+  await invite.click();
+  await pick(page, "Add a friend", "Bo");
+  await expect(members.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Actions for Bo" }).click();
+  await page.getByRole("menuitem", { name: "Remove from the space" }).click();
   await expect(members.getByRole("listitem")).toHaveCount(1);
+  await navTo(page, "Settings");
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Leave" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Change" }).click();
+  const rename = page.getByRole("dialog", { name: "Rename the space" });
+  await rename.getByLabel("Name").fill("The flat");
+  await rename.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("group", { name: "Name" })).toContainText("The flat");
   await page.getByRole("button", { name: "Delete the space" }).click();
-  const gone = page.getByRole("alertdialog", { name: "Delete “Our home”?" });
-  await gone.getByRole("textbox").fill("Our home");
+  const gone = page.getByRole("alertdialog", { name: "Delete “The flat”?" });
+  await gone.getByRole("textbox").fill("The flat");
   await gone.getByRole("button", { name: "Delete the space" }).click();
   await expect(link(page, /^letter/)).toBeVisible();
   for (const p of [page, bo]) await p.unrouteAll({ behavior: "ignoreErrors" });

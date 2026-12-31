@@ -118,9 +118,11 @@ test("a file refused says why, the others are added", async ({ page, account: _ 
 // A photo named by the phone is titled by its text and tagged by a rule; what a rule can't say is sorted one by one.
 test("documents are titled, tagged by rules and sorted", async ({ page, account: _ }) => {
   await navTo(page, "Automatic tags");
+  await page.getByRole("button", { name: "New rule" }).click();
   await page.getByLabel("Words in the document").fill("societe des eaux");
   await page.getByLabel("Tag", { exact: true }).fill("Water");
   await page.getByRole("button", { name: "Add rule" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("“societe des eaux”")).toBeVisible();
 
   await navTo(page, "Documents");

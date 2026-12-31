@@ -12,7 +12,7 @@
     "skip": "Aller au contenu",
     "sidebar": "Afficher ou masquer la barre latérale",
     "settings": "Réglages",
-    "admin": "Membres et invitations",
+    "admin": "Admin",
     "user": "{{name}}, menu du compte",
     "account": "Compte",
     "signOut": "Se déconnecter",
@@ -21,7 +21,11 @@
     "trash": "Corbeille",
     "shared": "Partagés",
     "friends": "Amis",
-    "members": "Membres"
+    "members": "Membres",
+    "organize": "Classement",
+    "space": "Cet espace",
+    "people": "Personnes",
+    "audit": "Journal d'audit"
   },
   "install": {
     "title": "Installer kipitdocs",
@@ -108,7 +112,8 @@
     "apply_one": "Étiqueter {{count}} document déjà là",
     "apply_many": "Étiqueter {{count}} documents déjà là",
     "apply_other": "Étiqueter {{count}} documents déjà là",
-    "delete": "Supprimer la règle « {{text}} »"
+    "delete": "Supprimer la règle « {{text}} »",
+    "about": "Un document qui contient ces mots reçoit l'étiquette à sa lecture."
   },
   "demo": {
     "banner": "Démo avec des papiers inventés. Tout tourne dans cet onglet, vos papiers compris, et recharger la page repart de zéro.",
@@ -199,7 +204,7 @@
     "empty": "Rien ici pour l'instant",
     "membersHint": "Chacun ici voit tous les documents de l'espace. Qui peut modifier les ajoute, les change et les supprime ; les propriétaires gèrent aussi les membres et sortent des documents.",
     "add": "Ajouter un ami",
-    "remove": "Retirer {{name}}",
+    "remove": "Retirer de l'espace",
     "leave": "Quitter",
     "leaveTitle": "Quitter « {{name}} » ?",
     "leaveHint": "Vous ne verrez plus ses documents. Ceux que vous avez ajoutés y restent.",
@@ -214,6 +219,16 @@
     "moveUnshares": "Il n'est plus partagé à part avec des amis.",
     "moveInAlone": "Personne d'autre n'y est pour l'instant : qui rejoindra l'espace le verra, avec ses étiquettes.",
     "moveOut": "Les autres membres de {{name}} ne le voient plus.",
-    "moved": "Déplacé vers {{name}}"
+    "moved": "Déplacé vers {{name}}",
+    "addSomeone": "Ajouter quelqu'un",
+    "addHint": "Cette personne peut ajouter, changer et supprimer des documents, jusqu'à ce que vous en décidiez autrement.",
+    "allIn": "Tous vos amis sont déjà ici.",
+    "nameYou": "{{name}} (vous)",
+    "actions": "Actions pour {{name}}",
+    "change": "Modifier",
+    "rename": "Renommer l'espace",
+    "save": "Enregistrer",
+    "deleteLabel": "Supprimer",
+    "deleteShort": "Ses documents disparaissent pour tout le monde."
   }
 }

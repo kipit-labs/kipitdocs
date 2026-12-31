@@ -77,7 +77,7 @@ docker compose logs kipitdocs | grep setup_token
 ```
 
 Open http://localhost:8080, paste the setup token and create the admin account. Admin pages need a second factor:
-set `KIPITDOCS_SECRET_KEY` for authenticator apps, or use a passkey. Invite people from **Members and invites**:
+set `KIPITDOCS_SECRET_KEY` for authenticator apps, or use a passkey. Invite people from **People**, in the admin's menu:
 each invite is a link that works once, for 7 days. Set `KIPITDOCS_REGISTRATION_ENABLED=true` to let anyone sign up.
 
 For development, run `make dev-api` and `make dev-web` side by side, then open http://localhost:5173 (Vite proxies
