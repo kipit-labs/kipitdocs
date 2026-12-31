@@ -6,23 +6,20 @@ import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { PersonRow } from "@kipit-labs/kipitidy/person-row";
 import { useConnections } from "@kipit-labs/social";
 
-import { pictureOf, type Share, type SpaceRole } from "@/lib/api";
+import { pictureOf, type Role, type Share } from "@/lib/api";
 
-type Props<R extends SpaceRole> = {
+type Props<R extends Role> = {
   label: string;
   people: Share<R>[];
   roles: readonly R[];
   busy: boolean;
-  /** The person's own id, in a list they are in: they leave it another way. */
-  me?: string;
-  /** Without it, the list only shows who is there. */
-  onPut?: (user: string, role: R) => void;
+  onPut: (user: string, role: R) => void;
   onRemove: (user: string) => void;
   removeLabel: (name: string) => string;
 };
 
-/** People something is shared with, each with their role, to change or take away. */
-export function PeopleList<R extends SpaceRole>({ label, people, roles, busy, me, onPut, onRemove, removeLabel }: Props<R>) {
+/** People a document is shared with, each with their role, to change or take away. */
+export function PeopleList<R extends Role>({ label, people, roles, busy, onPut, onRemove, removeLabel }: Props<R>) {
   const { t } = useTranslation();
   return (
     <ul aria-label={label} className="space-y-3">
@@ -32,31 +29,26 @@ export function PeopleList<R extends SpaceRole>({ label, people, roles, busy, me
             person={user}
             src={pictureOf(user)}
             action={
-              onPut ? (
-                <span className="flex items-center gap-1">
-                  <FloatingSelect
-                    size="sm"
-                    label={t("shares.roleOf", { name: user.name })}
-                    value={role}
-                    onValueChange={(v) => onPut(user.id, v as R)}
-                    options={roles.map((r) => ({ value: r, label: t(`spaces.${r}`) }))}
-                    disabled={busy}
-                    className="w-36"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className={user.id === me ? "invisible" : undefined}
-                    aria-label={removeLabel(user.name)}
-                    disabled={busy}
-                    onClick={() => onRemove(user.id)}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </span>
-              ) : (
-                <span className="text-sm text-muted-foreground">{t(`spaces.${role}`)}</span>
-              )
+              <span className="flex items-center gap-1">
+                <FloatingSelect
+                  size="sm"
+                  label={t("shares.roleOf", { name: user.name })}
+                  value={role}
+                  onValueChange={(v) => onPut(user.id, v as R)}
+                  options={roles.map((r) => ({ value: r, label: t(`spaces.${r}`) }))}
+                  disabled={busy}
+                  className="w-36"
+                />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={removeLabel(user.name)}
+                  disabled={busy}
+                  onClick={() => onRemove(user.id)}
+                >
+                  <X aria-hidden />
+                </Button>
+              </span>
             }
           />
         </li>
@@ -65,15 +57,27 @@ export function PeopleList<R extends SpaceRole>({ label, people, roles, busy, me
   );
 }
 
-/** Picks one more friend; with none at all, leads to making some. */
-export function AddFriend({ label, taken, busy, onAdd }: { label: string; taken: { user: { id: string } }[]; busy: boolean; onAdd: (user: string) => void }) {
+/** Picks one more friend; with none at all, leads to making some; allTaken is said when none is left. */
+export function AddFriend({
+  label,
+  taken,
+  busy,
+  onAdd,
+  allTaken,
+}: {
+  label: string;
+  taken: { user: { id: string } }[];
+  busy: boolean;
+  onAdd: (user: string) => void;
+  allTaken?: string;
+}) {
   const { t } = useTranslation();
   const friends = useConnections().data?.friends;
   if (!friends) return null;
   const left = friends.filter((f) => !taken.some((s) => s.user.id === f.id));
   if (left.length > 0)
     return <FloatingSelect label={label} value="" onValueChange={onAdd} options={left.map((f) => ({ value: f.id, label: f.name }))} disabled={busy} />;
-  if (friends.length > 0) return null;
+  if (friends.length > 0) return allTaken && <p className="text-sm text-muted-foreground">{allTaken}</p>;
   return (
     <p className="text-sm text-muted-foreground">
       {t("shares.noFriends")}{" "}
