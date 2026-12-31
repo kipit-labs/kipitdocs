@@ -32,7 +32,9 @@
     "src",
     "vite.config.ts",
     "vite.pages.config.ts",
+    "vite.demo.config.ts",
     "e2e",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.demo.config.ts"
   ]
 }

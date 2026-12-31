@@ -20,6 +20,7 @@ import {
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 
+import { DemoBanner } from "@/demo/DemoBanner";
 import { isLanguage, setLanguage } from "@/i18n";
 import { fetcher, pictureOf } from "@/lib/api";
 import { authQuery, signedOutPaths } from "@/lib/auth";
@@ -97,7 +98,12 @@ function Screen() {
     if (pathname === "/link-account") return <LinkAccount />;
     if (pathname === "/forgot-password") return <ForgotPassword />;
     if (pathname === "/register" && registrationOpen) return <Register />;
-    return <SignIn />;
+    return (
+      <>
+        {import.meta.env.MODE === "demo" && <DemoBanner />}
+        <SignIn />
+      </>
+    );
   }
   if (pathname === "/connect-agent") return <ConnectAgent />;
   if (signedOutPaths.includes(pathname)) return <Navigate to="/" replace />;

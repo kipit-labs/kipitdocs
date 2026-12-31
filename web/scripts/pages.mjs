@@ -1,5 +1,5 @@
 // Writes the website, web/pages/, published at https://kipit-labs.github.io/kipitdocs/ (.github/workflows/pages.yml):
-// English at its root, French in fr/. Run by pnpm pages, after its two Vite builds.
+// English at its root, French in fr/. Run by pnpm pages, after its two Vite builds and before the demo's, which goes in demo/ (src/demo, vite.demo.config.ts).
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 
 const at = (path) => new URL(`../${path}`, import.meta.url);

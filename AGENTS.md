@@ -51,6 +51,10 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
   sign-outs, deletions. Deleting an account deletes all its documents in the same transaction.
 - Sign-up is invite-only unless the hoster sets `KIPITDOCS_REGISTRATION_ENABLED`. The first account always needs the
   setup token.
+- The website's demo is this server built for WebAssembly (`cmd/kipitdocs/demo_js.go`, `web/src/demo`): everything `wire()`
+  reaches must build with `GOOS=js GOARCH=wasm` (`make demo`). Never fake a route for it: its made-up papers go in
+  through the API (`web/src/demo/seed.ts`). Only its `domain.Reader` differs (`ocr/page_js.go`, `web/src/demo/reader.ts`): a
+  change to how `ocr.go` reads goes there too.
 
 ## Testing
 The tests are the safety net that lets agents change code: a change is done when `make cover`, `make e2e` and
@@ -84,6 +88,6 @@ The tests are the safety net that lets agents change code: a change is done when
   retried away (`retries: 0`).
 
 ## Commands
-`make dev-api` / `make dev-web` / `make test` / `make cover` / `make test-ocr` / `make e2e` / `make lint` / `make build` / `make docker`.
+`make dev-api` / `make dev-web` / `make demo` / `make e2e-demo` / `make test` / `make cover` / `make test-ocr` / `make e2e` / `make lint` / `make build` / `make docker`.
 `go:embed` needs `web/dist`; make targets stub it via `ui-stub`. Run oxlint with `--threads 1` if it runs out of
 memory.

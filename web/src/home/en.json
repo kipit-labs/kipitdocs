@@ -2,6 +2,7 @@
   "title": "kipitdocs: one word is enough to find it",
   "description": "Keep your papers on your own server. kipitdocs reads scans and photos, finds them by any word in them, and tags them for you.",
   "nav": "Language and links",
+  "demo": "Try the demo",
   "install": "Get started",
   "source": "Source code",
   "hero": {
