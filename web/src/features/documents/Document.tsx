@@ -171,7 +171,7 @@ function Shown({ doc }: { doc: Doc }) {
             </Section>
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-auto text-sm text-muted-foreground">
-                {[doc.pages > 0 && t("documents.pageCount", { count: doc.pages }), formatBytes(doc.size, i18n.language)].filter(Boolean).join(" · ")}
+                {[doc.pages > 0 && t("documents.pageCount", { count: doc.pages }), formatBytes(doc.size, i18n.language)].filter(Boolean).join("\u2003")}
               </span>
               {doc.status !== "waiting" && !doc.deletedAt && (
                 <Button variant="outline" size="sm" loading={readAgain.isPending} onClick={() => readAgain.mutate()}>
