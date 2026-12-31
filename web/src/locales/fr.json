@@ -115,6 +115,7 @@
     "starting": "La démo se prépare…",
     "failed": "La démo n'a pas pu démarrer : {{error}}",
     "unsupported": "cette fenêtre n'autorise pas les service workers. Essayez hors navigation privée.",
+    "stuck": "ce navigateur est resté bloqué sur une visite précédente. Quittez-le, rouvrez-le et revenez.",
     "account": "Dans cette démo, le compte disparaît avec l'onglet : aucun lien d'invitation, aucune clé d'accès ni aucun agent IA ne peut l'atteindre, et aucun e-mail n'est envoyé.",
     "reader": "Récupération de ce qui lit les images : environ 5 Mo, la première fois seulement…"
   },
