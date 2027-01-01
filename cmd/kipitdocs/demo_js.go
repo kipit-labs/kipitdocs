@@ -5,10 +5,10 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/kipit-labs/kipitidy/demo"
 	"github.com/kipit-labs/kipitdocs/internal/config"
 	"github.com/kipit-labs/kipitdocs/internal/infrastructure/ocr"
 	"github.com/kipit-labs/kipitdocs/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitidy/demo"
 )
 
 // The website's demo: this server built for the browser (make demo), its database in the tab's memory. It answers the

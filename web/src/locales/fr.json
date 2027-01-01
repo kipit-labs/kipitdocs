@@ -214,7 +214,7 @@
     "leaveHint": "Vous ne verrez plus ses documents. Ceux que vous avez ajoutés y restent.",
     "delete": "Supprimer l'espace",
     "deleteTitle": "Supprimer « {{name}} » ?",
-    "deleteHint": "Tous ses documents sont supprimés définitivement, pour tout le monde, y compris ceux que d'autres ont ajoutés.",
+    "deleteHint": "Tous ses documents, et les photos ajoutées depuis les autres apps kipit, sont supprimés définitivement, pour tout le monde, y compris ceux que d'autres ont ajoutés.",
     "typeName": "Tapez « {{name}} » pour confirmer",
     "moveTo": "Déplacer vers un autre espace",
     "move": "Déplacer",
@@ -245,6 +245,6 @@
     "connectTitle": "Connecter « {{name}} » ?",
     "connectHint": "En fait un espace de toutes les apps kipit, avec les mêmes personnes, qui doivent être vos amis. Ses documents ne changent pas, et qui le rejoint dans une autre app les verra.",
     "deleteLinkedShort": "Ses documents disparaissent pour tous, et l'espace de toutes les apps kipit.",
-    "deleteLinkedHint": "Tous ses documents sont supprimés définitivement, pour tout le monde, y compris ceux ajoutés par d'autres. L'espace disparaît aussi des autres apps kipit : chacune garde ce qu'elle y a."
+    "deleteLinkedHint": "Tous ses documents, et les photos ajoutées depuis les autres apps kipit, sont supprimés définitivement, pour tout le monde, y compris ceux ajoutés par d'autres. L'espace disparaît aussi des autres apps kipit : chacune garde ce qu'elle y a."
   }
 }

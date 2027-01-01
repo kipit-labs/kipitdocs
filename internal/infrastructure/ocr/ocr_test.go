@@ -92,7 +92,7 @@ func TestPictureUpright(t *testing.T) {
 		}
 	}
 	for _, head := range []string{"", "Exif\x00\x00", "Exif\x00\x00MM\x00*\xff\xff\xff\xff", "Exif\x00\x00II*\x00\x08\x00\x00\x00\xff\xff"} {
-		if o := orientation([]byte(head)); o != 1 {
+		if o := exifOf([]byte(head)).orientation(); o != 1 {
 			t.Errorf("%q: orientation %d", head, o)
 		}
 	}

@@ -22,18 +22,26 @@ const (
 	worldPapers = "GET /api/world/v1/spaces/{kipitid}/documents"
 	worldAdd    = "POST /api/world/v1/spaces/{kipitid}/documents"
 	worldPaper  = "GET /api/world/v1/spaces/{kipitid}/documents/{id}"
+
+	worldPhotos      = "GET /api/world/v1/spaces/{kipitid}/photos"
+	worldAddPhoto    = "POST /api/world/v1/spaces/{kipitid}/photos"
+	worldPhoto       = "GET /api/world/v1/spaces/{kipitid}/photos/{id}/file"
+	worldThumb       = "GET /api/world/v1/spaces/{kipitid}/photos/{id}/thumb"
+	worldLike        = "PUT /api/world/v1/spaces/{kipitid}/photos/{id}/like"
+	worldUnlike      = "DELETE /api/world/v1/spaces/{kipitid}/photos/{id}/like"
+	worldDeletePhoto = "DELETE /api/world/v1/spaces/{kipitid}/photos/{id}"
 )
 
 func (a *API) mountWorld(mux *http.ServeMux, s Services) {
 	mux.HandleFunc(worldApp, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"app": "kipitdocs"})
 	})
-	mux.HandleFunc(worldPapers, a.asPerson(s, false, func(w http.ResponseWriter, r *http.Request, c worldCall) {
+	mux.HandleFunc(worldPapers, a.asPerson(s, toRead, func(w http.ResponseWriter, r *http.Request, c worldCall) {
 		p, err := s.Documents.Papers(r.Context(), c.space)
 		a.reply(w, http.StatusOK, p, err)
 	}))
 	// The body is the file itself, ?name= what it is called.
-	mux.HandleFunc(worldAdd, a.asPerson(s, true, func(w http.ResponseWriter, r *http.Request, c worldCall) {
+	mux.HandleFunc(worldAdd, a.asPerson(s, toAdd, func(w http.ResponseWriter, r *http.Request, c worldCall) {
 		defer takeFile(w, r)()
 		p, err := s.Documents.AddPaper(r.Context(), c.user, c.space, r.URL.Query().Get("name"), r.Body)
 		if err == nil {
@@ -41,10 +49,11 @@ func (a *API) mountWorld(mux *http.ServeMux, s Services) {
 		}
 		a.reply(w, http.StatusCreated, p, err)
 	}))
-	mux.HandleFunc(worldPaper, a.asPerson(s, false, func(w http.ResponseWriter, r *http.Request, c worldCall) {
+	mux.HandleFunc(worldPaper, a.asPerson(s, toRead, func(w http.ResponseWriter, r *http.Request, c worldCall) {
 		p, err := s.Documents.Paper(r.Context(), c.space, r.PathValue("id"))
 		a.reply(w, http.StatusOK, p, err)
 	}))
+	a.mountWorldPhotos(mux, s)
 }
 
 // takeFile readies r's body to be a document's file, in the time and the size one may take. Deferred, what it returns
@@ -62,9 +71,21 @@ type worldCall struct {
 	app   string
 }
 
-// asPerson serves h for the space of the path as the person of the request's pass, one that lets its app write when
-// write. What the person may do there is the space's rules, as for their own requests.
-func (a *API) asPerson(s Services, write bool, h func(w http.ResponseWriter, r *http.Request, c worldCall)) http.HandlerFunc {
+// access is what a route takes: a pass that lets its app write, and the least role in the space.
+type access struct {
+	write bool
+	least domain.Role
+}
+
+var (
+	toRead = access{false, domain.Viewer}
+	toAdd  = access{true, domain.Editor}
+	// toLike is for everyone who sees it.
+	toLike = access{true, domain.Viewer}
+)
+
+// asPerson serves h for the space of the path as the person of the request's pass, when they have the access. What the person may do there is the space's rules, as for their own requests.
+func (a *API) asPerson(s Services, to access, h func(w http.ResponseWriter, r *http.Request, c worldCall)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		p, err := a.oidc.VerifyPass(r.Context(), token)
@@ -75,7 +96,7 @@ func (a *API) asPerson(s Services, write bool, h func(w http.ResponseWriter, r *
 			a.fail(w, err)
 			return
 		}
-		if write && !p.Write {
+		if to.write && !p.Write {
 			// No code of the catalogs': only an app's server reads it.
 			writeError(w, http.StatusForbidden, "read_only_pass", "this pass is to read only", nil)
 			return
@@ -88,11 +109,7 @@ func (a *API) asPerson(s Services, write bool, h func(w http.ResponseWriter, r *
 			a.fail(w, err)
 			return
 		}
-		least := domain.Viewer
-		if write {
-			least = domain.Editor
-		}
-		sp, err := s.Spaces.AccessKipitid(r.Context(), u.ID, r.PathValue("kipitid"), least)
+		sp, err := s.Spaces.AccessKipitid(r.Context(), u.ID, r.PathValue("kipitid"), to.least)
 		if err != nil {
 			a.fail(w, err)
 			return

@@ -175,6 +175,9 @@ by kipitid for one person, kipitdocs and 5 minutes, and gets no more than that p
 aren't in is `404`, a viewer adds nothing, someone banned is refused, and nobody's own documents are ever in reach. It gets
 the text read in a document, not its file. The log says which app added one.
 
+It can also keep a space's photos here, full size, and show and like them. They are apart from the documents and kipitdocs's own
+pages don't show them; they go with the space. `KIPITDOCS_S3_ENDPOINT` puts them in the bucket too, and backups hold them.
+
 ### Leaving kipitid
 
 One command takes kipitdocs off kipitid and keeps everyone's account with their documents. It asks kipitid nothing, so it works once
@@ -292,6 +295,11 @@ tags, rules and trash names a shared space, one's own without it. A space, docum
 | GET | `/api/world/v1/spaces/{kipitid}/documents` | [pass](#other-kipit-apps) | A shared space by its id at kipitid: `{space, canAdd, documents, more}`, the first 50; `space` is its id here, a document `{id, title, type, date, status}`. |
 | POST | `/api/world/v1/spaces/{kipitid}/documents` | pass, to write | Adds the file in the body, called `?name=` → `201`: the document. One the space already has is answered, not added twice. |
 | GET | `/api/world/v1/spaces/{kipitid}/documents/{id}` | pass | The document with its `text`, up to 20,000 characters, once `status` is `read`. |
+| GET | `/api/world/v1/spaces/{kipitid}/photos` | pass | The space's photos, as they were taken: `{canAdd, photos, more}`, a photo `{id, by, takenAt, addedAt, width, height, likes, liked, canDelete}`; `by` is `{kipitid, name}`, `takenAt` what the camera's clock said, or `""`. The 3,000 last added; `more` when that leaves some out. |
+| POST | `/api/world/v1/spaces/{kipitid}/photos` | pass, to write | Adds the JPEG or PNG in the body → `201`: the photo. One the space already has is answered, not added twice. |
+| GET | `/api/world/v1/spaces/{kipitid}/photos/{id}/file`, `/thumb` | pass | It as it came, with all its camera wrote in it, its place too; it small, as a JPEG without any of that. |
+| PUT DELETE | `/api/world/v1/spaces/{kipitid}/photos/{id}/like` | pass, to write | Likes it, or no more; viewers too. |
+| DELETE | `/api/world/v1/spaces/{kipitid}/photos/{id}` | pass, to write | Deletes it for good: who added it, or an owner of the space. |
 | GET POST | `/api/spaces` | session | One's spaces and role in each, `linked` for kipitid's and `waiting` for one made in another kipit app and not used here yet; makes a shared one: `{name}`. |
 | PATCH DELETE | `/api/spaces/{space}` | session | Renames it; deletes it with its documents. For its owners. |
 | POST | `/api/spaces/{space}/start` | session | An editor uses here a space made in another app: it no longer waits. Its first document does too. |

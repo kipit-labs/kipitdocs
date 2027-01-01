@@ -90,7 +90,7 @@
     "trashEmpty": "The trash is empty",
     "emptyTrash": "Empty the trash",
     "emptyTrashTitle": "Empty the trash?",
-    "emptyTrashHint": "Every document in it is deleted for good, with its file and text.",
+    "emptyTrashHint": "Every document in it, and every photo added from other kipit apps, is deleted for good, with its file and text.",
     "restore": "Restore",
     "restoreOne": "Restore {{title}}",
     "trashed": "“{{title}}” moved to the trash",
@@ -210,7 +210,7 @@
     "leaveHint": "You no longer see its documents. Those you added stay there.",
     "delete": "Delete the space",
     "deleteTitle": "Delete “{{name}}”?",
-    "deleteHint": "Every document in it is deleted for good, for everyone, including those others added.",
+    "deleteHint": "Every document in it, and every photo added from other kipit apps, is deleted for good, for everyone, including those others added.",
     "typeName": "Type “{{name}}” to confirm",
     "moveTo": "Move to another space",
     "move": "Move",
@@ -241,6 +241,6 @@
     "connectTitle": "Connect “{{name}}”?",
     "connectHint": "Makes it a space of every kipit app, with the same people, who must be your friends. Its documents stay as they are, and whoever joins it in another app will see them.",
     "deleteLinkedShort": "Its documents go for everyone, and the space from every kipit app.",
-    "deleteLinkedHint": "Every document in it is deleted for good, for everyone, including those others added. The space goes from the other kipit apps too: each keeps what it has in it."
+    "deleteLinkedHint": "Every document in it, and every photo added from other kipit apps, is deleted for good, for everyone, including those others added. The space goes from the other kipit apps too: each keeps what it has in it."
   }
 }

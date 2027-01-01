@@ -33,6 +33,7 @@ import (
 	"github.com/kipit-labs/kipitdocs/internal/infrastructure/ocr"
 	"github.com/kipit-labs/kipitdocs/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/documents"
+	"github.com/kipit-labs/kipitdocs/internal/usecase/photos"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/spaces"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/users"
 	"github.com/kipit-labs/kipitdocs/web"
@@ -264,7 +265,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 	}
 	docs := documents.NewService(st, store, reader, domain.SystemClock{})
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
-		Documents: docs, Spaces: spaces.NewService(st, domain.SystemClock{}), MCP: mcp.Handler(docs, cfg.Version, log)}
+		Documents: docs, Photos: photos.NewService(st, store, ocr.Photos{}, domain.SystemClock{}), Spaces: spaces.NewService(st, domain.SystemClock{}), MCP: mcp.Handler(docs, cfg.Version, log)}
 	go docs.Run(ctx, log)
 	app := wired{wait: acc.Wait, sweep: docs.Sweep, read: func(ctx context.Context) error { return docs.ReadWaiting(ctx, log) }}
 	if puller != nil {
