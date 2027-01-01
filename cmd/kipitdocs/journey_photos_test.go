@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"image"
 	"image/jpeg"
 	"io"
@@ -125,4 +126,47 @@ func TestJourneyPhotos(t *testing.T) {
 		want(t, "not in it, "+r.method, w.pass("sub-cy", true).do(r.method, r.path, nil, nil), http.StatusNotFound, "not_found")
 		want(t, "a session, "+r.method, ana.do(r.method, r.path, nil, nil), http.StatusUnauthorized, "signed_out")
 	}
+}
+
+// A document that turns out to be a photo is one, and no document any more unless it was there before.
+func TestJourneyPaperPhoto(t *testing.T) {
+	w, ana, _, docs := tripThere(t)
+	id := strings.Split(docs, "/")[5]
+	w.there(func(s *spaces.Service) error { return s.SetMember(t.Context(), "sub-ana", id, "sub-bo", spaces.Editor) })
+	asAna, asBo := w.pass("sub-ana", true), w.pass("sub-bo", true)
+	var d struct{ ID string }
+	want(t, "add", asAna.do("POST", docs+"?name=IMG_1.jpg", jpegOf(t, 10), &d), http.StatusCreated)
+	there := func(what string, n int) {
+		t.Helper()
+		var ds struct{ Documents []struct{ ID string } }
+		want(t, what, asAna.do("GET", docs, nil, &ds), http.StatusOK)
+		if len(ds.Documents) != n {
+			t.Errorf("%s: %d documents, want %d", what, len(ds.Documents), n)
+		}
+	}
+
+	want(t, "to read only", w.pass("sub-ana", false).do("POST", docs+"/"+d.ID+"/photo", nil, nil), http.StatusForbidden, "read_only_pass")
+	want(t, "not in it", w.pass("sub-cy", true).do("POST", docs+"/"+d.ID+"/photo", nil, nil), http.StatusNotFound, "not_found")
+	var p photoSeen
+	want(t, "bo says it is a photo", asBo.do("POST", docs+"/"+d.ID+"/photo", nil, &p), http.StatusCreated)
+	there("ana's own stays", 1)
+	want(t, "ana says so", asAna.do("POST", docs+"/"+d.ID+"/photo", nil, &p), http.StatusCreated)
+	if p.Width != 800 || p.By == nil || p.By.Kipitid != "sub-bo" {
+		t.Errorf("the photo %+v", p)
+	}
+	there("it is a photo", 0)
+	want(t, "in the trash", ana.do("GET", "/api/documents/"+d.ID, nil, nil), http.StatusOK)
+	want(t, "once more", asAna.do("POST", docs+"/"+d.ID+"/photo", nil, nil), http.StatusNotFound, "not_found")
+
+	want(t, "add one of old", asAna.do("POST", docs+"?name=IMG_2.jpg", jpegOf(t, 90), &d), http.StatusCreated)
+	db, err := sql.Open("sqlite", w.app.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.ExecContext(t.Context(), "UPDATE documents SET created_at = datetime('now', '-2 hours') WHERE id = ?", d.ID); err != nil {
+		t.Fatal(err)
+	}
+	want(t, "the old one too", asAna.do("POST", docs+"/"+d.ID+"/photo", nil, nil), http.StatusCreated)
+	there("one of old stays", 1)
 }
