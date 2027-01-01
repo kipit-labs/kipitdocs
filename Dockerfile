@@ -26,7 +26,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
 
 # The programs that read the documents, as the app runs them (internal/infrastructure/ocr).
 FROM alpine:3.23 AS reader
-RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-fra poppler-utils \
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-fra poppler-utils libheif-tools \
     && adduser -D -H -u 65532 nonroot && install -d -o nonroot -g nonroot /data
 
 FROM reader

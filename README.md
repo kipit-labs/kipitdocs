@@ -82,7 +82,7 @@ each invite is a link that works once, for 7 days. Set `KIPITDOCS_REGISTRATION_E
 
 For development, run `make dev-api` and `make dev-web` side by side, then open http://localhost:5173 (Vite proxies
 `/api`, `/mcp` and `/.well-known` to the Go server on :8080). It needs `tesseract` with its French and English data, and poppler's `pdftotext` and
-`pdftoppm`, which the image has. The setup token is in the `make dev-api` output.
+`pdftoppm`, which the image has, and for iPhone photos libheif's `heif-dec` (1.19 or later), without which they are refused. The setup token is in the `make dev-api` output.
 
 ## Reading
 
@@ -179,7 +179,8 @@ aren't in is `404`, a viewer adds nothing, someone banned is refused, and nobody
 the text read in a document, not its file. The log says which app added one.
 
 It can also keep a space's photos here, full size, and show and like them. They are apart from the documents and kipitdocs's own
-pages don't show them; they go with the space. `KIPITDOCS_S3_ENDPOINT` puts them in the bucket too, and backups hold them.
+pages don't show them; they go with the space. An iPhone's HEIC photo is kept as a JPEG, which every browser shows, full size
+with its date and place; the HEIC isn't kept. `KIPITDOCS_S3_ENDPOINT` puts them in the bucket too, and backups hold them.
 
 Videos are among the photos: MP4 or MOV, 2 GB at most, kept as they came and never converted, so a browser that can't play one
 can only download it. They come in pieces, which a lost connection doesn't undo; one not whole within 7 days goes. Mind the
@@ -303,7 +304,7 @@ tags, rules and trash names a shared space, one's own without it. A space, docum
 | POST | `/api/world/v1/spaces/{kipitid}/documents` | pass, to write | Adds the file in the body, called `?name=` → `201`: the document. One the space already has is answered, not added twice. |
 | GET | `/api/world/v1/spaces/{kipitid}/documents/{id}` | pass | The document with its `text`, up to 20,000 characters, once `status` is `read`. |
 | GET | `/api/world/v1/spaces/{kipitid}/photos` | pass | The space's photos, as they were taken: `{canAdd, photos, more, uploads}`, a photo `{id, by, takenAt, addedAt, width, height, likes, liked, canDelete}`, and `video: {seconds, size}` on a video; `by` is `{kipitid, name}`, `takenAt` what the camera's clock said, or `""`. The 3,000 last added; `more` when that leaves some out. `uploads` are the videos the person didn't finish sending, `null` when they may send none. |
-| POST | `/api/world/v1/spaces/{kipitid}/photos` | pass, to write | Adds the JPEG or PNG in the body → `201`: the photo. One the space already has is answered, not added twice. |
+| POST | `/api/world/v1/spaces/{kipitid}/photos` | pass, to write | Adds the JPEG, PNG or HEIC in the body, the last kept as a JPEG → `201`: the photo. One the space already has is answered, not added twice. |
 | `POST /api/world/v1/spaces/{kipitid}/documents/{id}/photo` | pass, to write | Adds the document's file to the photos → 201, the photo. The document goes to the trash if the person added it within the hour; an older one stays |
 | GET | `/api/world/v1/spaces/{kipitid}/photos/{id}/file`, `/thumb` | pass | It as it came, with all its camera wrote in it, its place too; it small, as a JPEG without any of that. |
 | PUT DELETE | `/api/world/v1/spaces/{kipitid}/photos/{id}/like` | pass, to write | Likes it, or no more; viewers too. |
