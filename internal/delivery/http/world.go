@@ -25,6 +25,7 @@ const (
 
 	worldPhotos      = "GET /api/world/v1/spaces/{kipitid}/photos"
 	worldAddPhoto    = "POST /api/world/v1/spaces/{kipitid}/photos"
+	worldPaperPhoto  = "POST /api/world/v1/spaces/{kipitid}/documents/{id}/photo"
 	worldPhoto       = "GET /api/world/v1/spaces/{kipitid}/photos/{id}/file"
 	worldThumb       = "GET /api/world/v1/spaces/{kipitid}/photos/{id}/thumb"
 	worldLike        = "PUT /api/world/v1/spaces/{kipitid}/photos/{id}/like"

@@ -24,7 +24,7 @@ var publicRoutes = []string{
 	worldApp,
 	// kipitid's pass is the credential (asPerson).
 	worldPapers, worldAdd, worldPaper,
-	worldPhotos, worldAddPhoto, worldPhoto, worldThumb, worldLike, worldUnlike, worldDeletePhoto,
+	worldPhotos, worldAddPhoto, worldPaperPhoto, worldPhoto, worldThumb, worldLike, worldUnlike, worldDeletePhoto,
 }
 
 // mountAccounts serves the accounts module's routes (sign-in, sign-up, account, sessions, passkeys, second factors,

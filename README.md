@@ -297,6 +297,7 @@ tags, rules and trash names a shared space, one's own without it. A space, docum
 | GET | `/api/world/v1/spaces/{kipitid}/documents/{id}` | pass | The document with its `text`, up to 20,000 characters, once `status` is `read`. |
 | GET | `/api/world/v1/spaces/{kipitid}/photos` | pass | The space's photos, as they were taken: `{canAdd, photos, more}`, a photo `{id, by, takenAt, addedAt, width, height, likes, liked, canDelete}`; `by` is `{kipitid, name}`, `takenAt` what the camera's clock said, or `""`. The 3,000 last added; `more` when that leaves some out. |
 | POST | `/api/world/v1/spaces/{kipitid}/photos` | pass, to write | Adds the JPEG or PNG in the body → `201`: the photo. One the space already has is answered, not added twice. |
+| `POST /api/world/v1/spaces/{kipitid}/documents/{id}/photo` | pass, to write | Adds the document's file to the photos → 201, the photo. The document goes to the trash if the person added it within the hour; an older one stays |
 | GET | `/api/world/v1/spaces/{kipitid}/photos/{id}/file`, `/thumb` | pass | It as it came, with all its camera wrote in it, its place too; it small, as a JPEG without any of that. |
 | PUT DELETE | `/api/world/v1/spaces/{kipitid}/photos/{id}/like` | pass, to write | Likes it, or no more; viewers too. |
 | DELETE | `/api/world/v1/spaces/{kipitid}/photos/{id}` | pass, to write | Deletes it for good: who added it, or an owner of the space. |

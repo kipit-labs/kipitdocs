@@ -3,12 +3,16 @@ package documents
 import (
 	"context"
 	"io"
+	"time"
 
 	"github.com/kipit-labs/kipitdocs/internal/domain"
 )
 
 // maxPaperText is how much of a document's text another app gets, in characters: a ticket's, whole.
 const maxPaperText = 20_000
+
+// justAdded is how long after it was added a document may turn out to be no paper.
+const justAdded = time.Hour
 
 // Papers are a shared space's documents as another kipit app shows them: the first of the list, More when there are
 // others.
@@ -65,4 +69,22 @@ func (s *Service) Paper(ctx context.Context, sp domain.Space, id string) (Paper,
 		p.Text = string(t[:maxPaperText])
 	}
 	return p, nil
+}
+
+// PaperFile is the file of Paper.
+func (s *Service) PaperFile(ctx context.Context, sp domain.Space, id string) (io.ReadSeekCloser, error) {
+	if _, err := s.Paper(ctx, sp, id); err != nil {
+		return nil, err
+	}
+	return s.files.Open(ctx, id)
+}
+
+// NoPaper puts the document in the trash when me just added it: it turned out to be a photo. One that was there before
+// is left: adding its file again gave it, and someone wanted it.
+func (s *Service) NoPaper(ctx context.Context, me string, sp domain.Space, id string) error {
+	d, err := s.repo.GetDocument(ctx, sp.ID, id)
+	if err != nil || d.AddedBy == nil || d.AddedBy.ID != me || s.clock.Now().Sub(d.CreatedAt) > justAdded {
+		return err
+	}
+	return s.repo.TrashDocument(ctx, sp.ID, id)
 }

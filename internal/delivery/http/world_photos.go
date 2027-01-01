@@ -62,6 +62,20 @@ func (a *API) mountWorldPhotos(mux *http.ServeMux, s Services) {
 		}
 		a.reply(w, http.StatusCreated, photoFor(c, p), err)
 	}))
+	// A document that turned out to be one.
+	mux.HandleFunc(worldPaperPhoto, a.asPerson(s, toAdd, func(w http.ResponseWriter, r *http.Request, c worldCall) {
+		f, err := s.Documents.PaperFile(r.Context(), c.space, r.PathValue("id"))
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		defer f.Close()
+		p, err := s.Photos.Add(r.Context(), c.user, c.space, f)
+		if err == nil {
+			err = s.Documents.NoPaper(r.Context(), c.user, c.space, r.PathValue("id"))
+		}
+		a.reply(w, http.StatusCreated, photoFor(c, p), err)
+	}))
 	open := func(thumb bool) http.HandlerFunc {
 		return a.asPerson(s, toRead, func(w http.ResponseWriter, r *http.Request, c worldCall) {
 			p, f, err := s.Photos.Open(r.Context(), c.user, c.space, r.PathValue("id"), thumb)
