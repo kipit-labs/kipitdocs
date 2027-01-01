@@ -63,6 +63,9 @@ type PhotoRepository interface {
 
 // PhotoReader looks at the photo of a file.
 type PhotoReader interface {
+	// Plain is the file r streams, as a JPEG with all its camera wrote in it when it is a HEIC, an iPhone's own format that
+	// few browsers show; anything else as it is.
+	Plain(ctx context.Context, r io.Reader) (io.Reader, error)
 	// Look is ErrInvalidFile for what is no picture, or too large a one.
 	Look(path string) (Look, error)
 	// Watch looks at the video f and says its type, ErrInvalidFile for what is none. zone is where a time in UTC is told.

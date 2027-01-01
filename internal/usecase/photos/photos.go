@@ -59,6 +59,10 @@ func (s *Service) Add(ctx context.Context, me string, sp domain.Space, r io.Read
 }
 
 func (s *Service) keep(ctx context.Context, me, space string, p *domain.Photo, r io.Reader) error {
+	r, err := s.reader.Plain(ctx, r)
+	if err != nil {
+		return err
+	}
 	f, err := s.files.Save(ctx, p.ID, r)
 	if err != nil {
 		return err
