@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"io"
 	"time"
 )
 
@@ -32,14 +33,18 @@ type Look struct {
 	TakenAt, Offset string
 	// Place is where it was taken, nil when it doesn't say.
 	Place *Place
-	// Thumb is it small, as a JPEG.
+	// Thumb is it small, as a JPEG; nil for a video, whose sender gives one.
 	Thumb []byte
+	// Seconds is how long a video lasts, 0 when it doesn't say.
+	Seconds int
 }
 
 type Place struct{ Lat, Lon float64 }
 
 // PhotoRepository keeps the photos. One of another space is ErrNotFound.
 type PhotoRepository interface {
+	VideoRepository
+
 	// AddPhoto keeps p, added by the user by, whose file is noted by AddLooseFile; ErrConflict when the space has the same
 	// file.
 	AddPhoto(ctx context.Context, by, space string, p Photo) error
@@ -60,4 +65,8 @@ type PhotoRepository interface {
 type PhotoReader interface {
 	// Look is ErrInvalidFile for what is no picture, or too large a one.
 	Look(path string) (Look, error)
+	// Watch looks at the video f and says its type, ErrInvalidFile for what is none. zone is where a time in UTC is told.
+	Watch(f io.ReadSeeker, zone *time.Location) (mediaType string, l Look, err error)
+	// Small is a picture as a thumbnail, ErrInvalidFile for what is none.
+	Small(picture []byte) ([]byte, error)
 }

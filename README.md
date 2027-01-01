@@ -132,7 +132,10 @@ Each file is checked in the data directory, then moved to the bucket, and copied
 While the bucket can't be reached, adding or opening a document fails, search still works, and those waiting to be read
 wait.
 
-Turned on later, the files already in the data directory stay there and still show. Turned off again, those in the
+A video comes to the data directory in pieces, so that needs the room for it, and moves to the bucket once whole, tried again
+every hour while it can't; it can be watched meanwhile.
+
+Turned on later, the files already in the data directory stay there and still show, but for videos, which move. Turned off again, those in the
 bucket no longer open, nor are they removed with their documents; copied from `files/` in the bucket to `files/` in the
 data directory, they open again.
 
@@ -177,6 +180,10 @@ the text read in a document, not its file. The log says which app added one.
 
 It can also keep a space's photos here, full size, and show and like them. They are apart from the documents and kipitdocs's own
 pages don't show them; they go with the space. `KIPITDOCS_S3_ENDPOINT` puts them in the bucket too, and backups hold them.
+
+Videos are among the photos: MP4 or MOV, 2 GB at most, kept as they came and never converted, so a browser that can't play one
+can only download it. They come in pieces, which a lost connection doesn't undo; one not whole within 7 days goes. Mind the
+disk: nothing else limits how many a space has.
 
 ### Leaving kipitid
 
@@ -240,8 +247,8 @@ the agent does with its other tools.
 
 Everything is in `KIPITDOCS_DATA_DIR`: the database, `kipitdocs.db`, and `files/`, which no copy of the database holds.
 Back up both, the database first (`sqlite3 kipitdocs.db "VACUUM INTO 'copy.db'"` while it runs), then `files/`: its files
-never change, so new ones are enough. With S3, the bucket is what to back up
-beside the database, and `files/` only if it holds some from before.
+never change, so new ones are enough, but for a video still coming, which grows: copy again those whose size changed, as
+`rsync` does. With S3, the bucket is what to back up beside the database, and `files/` only if it holds some from before.
 
 ## Architecture
 
@@ -295,12 +302,16 @@ tags, rules and trash names a shared space, one's own without it. A space, docum
 | GET | `/api/world/v1/spaces/{kipitid}/documents` | [pass](#other-kipit-apps) | A shared space by its id at kipitid: `{space, canAdd, documents, more}`, the first 50; `space` is its id here, a document `{id, title, type, date, status}`. |
 | POST | `/api/world/v1/spaces/{kipitid}/documents` | pass, to write | Adds the file in the body, called `?name=` → `201`: the document. One the space already has is answered, not added twice. |
 | GET | `/api/world/v1/spaces/{kipitid}/documents/{id}` | pass | The document with its `text`, up to 20,000 characters, once `status` is `read`. |
-| GET | `/api/world/v1/spaces/{kipitid}/photos` | pass | The space's photos, as they were taken: `{canAdd, photos, more}`, a photo `{id, by, takenAt, addedAt, width, height, likes, liked, canDelete}`; `by` is `{kipitid, name}`, `takenAt` what the camera's clock said, or `""`. The 3,000 last added; `more` when that leaves some out. |
+| GET | `/api/world/v1/spaces/{kipitid}/photos` | pass | The space's photos, as they were taken: `{canAdd, photos, more, uploads}`, a photo `{id, by, takenAt, addedAt, width, height, likes, liked, canDelete}`, and `video: {seconds, size}` on a video; `by` is `{kipitid, name}`, `takenAt` what the camera's clock said, or `""`. The 3,000 last added; `more` when that leaves some out. `uploads` are the videos the person didn't finish sending, `null` when they may send none. |
 | POST | `/api/world/v1/spaces/{kipitid}/photos` | pass, to write | Adds the JPEG or PNG in the body → `201`: the photo. One the space already has is answered, not added twice. |
 | `POST /api/world/v1/spaces/{kipitid}/documents/{id}/photo` | pass, to write | Adds the document's file to the photos → 201, the photo. The document goes to the trash if the person added it within the hour; an older one stays |
 | GET | `/api/world/v1/spaces/{kipitid}/photos/{id}/file`, `/thumb` | pass | It as it came, with all its camera wrote in it, its place too; it small, as a JPEG without any of that. |
 | PUT DELETE | `/api/world/v1/spaces/{kipitid}/photos/{id}/like` | pass, to write | Likes it, or no more; viewers too. |
 | DELETE | `/api/world/v1/spaces/{kipitid}/photos/{id}` | pass, to write | Deletes it for good: who added it, or an owner of the space. |
+| POST | `/api/world/v1/spaces/{kipitid}/videos` | pass, to write | Starts sending the video `{name, size, zone}`, or goes on with the person's own of that name and size: `{id, name, size, sent}`. `zone` is the time zone it was taken in, for one that says its time in UTC. |
+| PATCH | `/api/world/v1/spaces/{kipitid}/videos/{id}?at=` | pass, to write | Adds the body, 50 MB at most, after its first `at` bytes: `{sent}`, with the `photo` it is once whole. When `at` isn't what came so far, nothing is added and `sent` says where to go on from. `409` while another piece is coming. |
+| PUT | `/api/world/v1/spaces/{kipitid}/videos/{id}/thumb` | pass, to write | What it looks like, a JPEG or PNG of 2 MB at most, before its last piece. |
+| DELETE | `/api/world/v1/spaces/{kipitid}/videos/{id}` | pass, to write | Forgets it, not whole yet. |
 | GET POST | `/api/spaces` | session | One's spaces and role in each, `linked` for kipitid's and `waiting` for one made in another kipit app and not used here yet; makes a shared one: `{name}`. |
 | PATCH DELETE | `/api/spaces/{space}` | session | Renames it; deletes it with its documents. For its owners. |
 | POST | `/api/spaces/{space}/start` | session | An editor uses here a space made in another app: it no longer waits. Its first document does too. |

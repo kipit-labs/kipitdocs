@@ -63,7 +63,8 @@ Your own papers, kept and searchable. `README.md` says what it does and how it r
 - `/api/world/v1/` (`delivery/http/world.go`) answers other kipit apps' servers: kipitid's pass is the only credential, and
   only kipitid's shared spaces are in reach, under their roles. Its shape is a contract with those apps: add, don't change.
 - Photos (`usecase/photos`, table `photos`) are no documents: added and shown by other kipit apps alone, never read for their
-  text, in no list, search or count of documents. They share the files' store and its sweep.
+  text, in no list, search or count of documents. They share the files' store and its sweep. A video is one, of type
+  `video/…`: it comes in pieces (`video_uploads`), on the disk even with a bucket, where `Settle` moves it once whole.
 - Sign-up is invite-only unless the hoster sets `KIPITDOCS_REGISTRATION_ENABLED`. The first account always needs the
   setup token.
 - The website's demo is this server built for WebAssembly (`cmd/kipitdocs/demo_js.go`, `web/src/demo`): everything `wire()`

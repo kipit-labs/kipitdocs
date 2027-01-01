@@ -164,6 +164,8 @@ type File struct {
 
 // FileStore keeps the documents' files, as they came.
 type FileStore interface {
+	VideoStore
+
 	// Save keeps the file r streams: ErrInvalidFile or ErrFileTooBig when it can't be a document.
 	Save(ctx context.Context, id string, r io.Reader) (File, error)
 	// Open is ErrNotFound without the file.

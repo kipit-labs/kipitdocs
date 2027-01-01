@@ -36,8 +36,8 @@ type testApp struct {
 	// sync pulls kipitid's changes now, nil when not connected to it.
 	sync func(context.Context) error
 	// sweep removes the files of the documents gone; read reads those waiting.
-	sweep, read func(context.Context) error
-	dataDir     string
+	sweep, read, settle func(context.Context) error
+	dataDir             string
 }
 
 // newTestApp serves wire() on a fresh database.
@@ -76,7 +76,7 @@ func serveStore(t *testing.T, st *sqlite.Store, set func(*config.Config)) *testA
 	}
 	srv := httptest.NewServer(w.handler)
 	t.Cleanup(srv.Close)
-	return &testApp{url: srv.URL, wait: w.wait, st: st, sync: w.sync, sweep: w.sweep, read: w.read, dataDir: cfg.DataDir}
+	return &testApp{url: srv.URL, wait: w.wait, st: st, sync: w.sync, sweep: w.sweep, read: w.read, settle: w.settle, dataDir: cfg.DataDir}
 }
 
 // client is one browser: it keeps its session cookie.

@@ -13,6 +13,8 @@ type worldPhotosOf struct {
 	CanAdd bool           `json:"canAdd"`
 	Photos []photoOfWorld `json:"photos"`
 	More   bool           `json:"more"`
+	// Uploads are the videos they didn't finish sending; nil when they may send none.
+	Uploads []uploadOfWorld `json:"uploads"`
 }
 
 // photoOfWorld is one: its place isn't said, though its file may. By is who added it, by their id at kipitid, nil once
@@ -28,6 +30,8 @@ type photoOfWorld struct {
 	Likes     int       `json:"likes"`
 	Liked     bool      `json:"liked"`
 	CanDelete bool      `json:"canDelete"`
+	// Video is set on a video.
+	Video *videoOfWorld `json:"video,omitempty"`
 }
 
 type worldPerson struct {
@@ -41,6 +45,9 @@ func photoFor(c worldCall, p domain.Photo) photoOfWorld {
 	if p.AddedBy != nil {
 		out.By = &worldPerson{Kipitid: p.AddedBy.AvatarID, Name: p.AddedBy.Name}
 	}
+	if p.IsVideo() {
+		out.Video = &videoOfWorld{Seconds: p.Seconds, Size: p.Size}
+	}
 	return out
 }
 
@@ -50,6 +57,9 @@ func (a *API) mountWorldPhotos(mux *http.ServeMux, s Services) {
 		out := worldPhotosOf{CanAdd: c.space.Can(domain.Editor) == nil, Photos: make([]photoOfWorld, len(ps)), More: len(ps) == domain.MaxPhotos}
 		for i, p := range ps {
 			out.Photos[i] = photoFor(c, p)
+		}
+		if err == nil && out.CanAdd {
+			out.Uploads, err = uploadsFor(r.Context(), s, c)
 		}
 		a.reply(w, http.StatusOK, out, err)
 	}))

@@ -1,7 +1,9 @@
 package ocr
 
 import (
+	"bytes"
 	"fmt"
+	"image"
 
 	"github.com/kipit-labs/kipitdocs/internal/domain"
 )
@@ -22,4 +24,16 @@ func (Photos) Look(path string) (domain.Look, error) {
 	l.Place = x.place()
 	l.Thumb, err = thumbnail(img, x.orientation())
 	return l, err
+}
+
+func (Photos) Small(picture []byte) ([]byte, error) {
+	c, _, err := image.DecodeConfig(bytes.NewReader(picture))
+	if err != nil || c.Width <= 0 || c.Height <= 0 || c.Width > domain.MaxPixels/c.Height {
+		return nil, domain.ErrInvalidFile
+	}
+	img, _, err := image.Decode(bytes.NewReader(picture))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", domain.ErrInvalidFile, err)
+	}
+	return thumbnail(img, 1)
 }
