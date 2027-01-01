@@ -2,7 +2,6 @@ package ocr
 
 import (
 	"bytes"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"image"
@@ -17,31 +16,36 @@ import (
 
 // picture is the JPEG or PNG at path, and its EXIF orientation: which way up a phone held it.
 func picture(path string) (image.Image, int, error) {
+	img, x, err := pictureExif(path)
+	return img, x.orientation(), err
+}
+
+func pictureExif(path string) (image.Image, exif, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, 0, err
+		return nil, exif{}, err
 	}
 	defer f.Close()
 	c, _, err := image.DecodeConfig(f)
 	if err != nil {
-		return nil, 0, err
+		return nil, exif{}, err
 	}
 	if c.Width <= 0 || c.Height <= 0 || c.Width > domain.MaxPixels/c.Height {
-		return nil, 0, fmt.Errorf("a picture of %d by %d is too large", c.Width, c.Height)
+		return nil, exif{}, fmt.Errorf("a picture of %d by %d is too large", c.Width, c.Height)
 	}
 	head := make([]byte, 128<<10) // an EXIF is 64 KiB at most, near the start
 	n, err := f.ReadAt(head, 0)
 	if err != nil && !errors.Is(err, io.EOF) {
-		return nil, 0, err
+		return nil, exif{}, err
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		return nil, 0, err
+		return nil, exif{}, err
 	}
 	img, _, err := image.Decode(f)
 	if err != nil {
-		return nil, 0, err
+		return nil, exif{}, err
 	}
-	return img, orientation(head[:n]), nil
+	return img, exifOf(head[:n]), nil
 }
 
 // pgm draws img in grey for tesseract, turned as orientation (EXIF's, 1 to 8) says; what is transparent is white.
@@ -128,34 +132,4 @@ func thumbnail(img image.Image, orientation int) ([]byte, error) {
 	var buf bytes.Buffer
 	err := jpeg.Encode(&buf, out, &jpeg.Options{Quality: 80})
 	return buf.Bytes(), err
-}
-
-// orientation is the one (1 to 8) the EXIF in a file's head gives: 1, as it is, without one.
-func orientation(head []byte) int {
-	_, tiff, ok := bytes.Cut(head, []byte("Exif\x00\x00"))
-	if !ok || len(tiff) < 8 {
-		return 1
-	}
-	var order binary.ByteOrder = binary.BigEndian
-	if bytes.HasPrefix(tiff, []byte("II")) {
-		order = binary.LittleEndian
-	}
-	at := int64(order.Uint32(tiff[4:]))
-	if at+2 > int64(len(tiff)) {
-		return 1
-	}
-	tags := tiff[at+2:]
-	for range order.Uint16(tiff[at:]) {
-		if len(tags) < 12 {
-			break
-		}
-		if order.Uint16(tags) == 0x0112 {
-			if o := order.Uint16(tags[8:]); o >= 1 && o <= 8 {
-				return int(o)
-			}
-			break
-		}
-		tags = tags[12:]
-	}
-	return 1
 }

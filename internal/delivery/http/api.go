@@ -19,6 +19,7 @@ import (
 	"github.com/kipit-labs/kipitdocs/internal/config"
 	"github.com/kipit-labs/kipitdocs/internal/domain"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/documents"
+	"github.com/kipit-labs/kipitdocs/internal/usecase/photos"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/spaces"
 	"github.com/kipit-labs/kipitdocs/internal/usecase/users"
 )
@@ -33,6 +34,7 @@ type Services struct {
 	Accounts  *accounts.Service[domain.User]
 	Users     *users.Service
 	Documents *documents.Service
+	Photos    *photos.Service
 	Spaces    *spaces.Service
 	// Social makes friends, at kipitid: nil when not connected to it.
 	Social socialhttp.Service
