@@ -122,6 +122,10 @@ var ownRoutes = map[string]access{
 	"PUT /api/world/v1/spaces/{kipitid}/photos/{id}/like":      agent,
 	"DELETE /api/world/v1/spaces/{kipitid}/photos/{id}/like":   agent,
 	"DELETE /api/world/v1/spaces/{kipitid}/photos/{id}":        agent,
+	"POST /api/world/v1/spaces/{kipitid}/videos":               agent,
+	"PATCH /api/world/v1/spaces/{kipitid}/videos/{id}":         agent,
+	"PUT /api/world/v1/spaces/{kipitid}/videos/{id}/thumb":     agent,
+	"DELETE /api/world/v1/spaces/{kipitid}/videos/{id}":        agent,
 }
 
 // The social module's routes are all listed, so one it adds can't go unchecked.

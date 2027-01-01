@@ -21,6 +21,7 @@ type photoRow struct {
 	Size      int64
 	Width     int
 	Height    int
+	Seconds   int
 	TakenAt   string
 	UTCOffset string `bun:"utc_offset"`
 	Lat       *float64
@@ -37,7 +38,7 @@ type photoRow struct {
 
 func (r photoRow) domain() domain.Photo {
 	p := domain.Photo{ID: r.ID, Type: r.Type, Size: r.Size, Hash: r.Hash, CreatedAt: r.CreatedAt, Likes: r.Likes, Liked: r.Liked,
-		Look: domain.Look{Width: r.Width, Height: r.Height, TakenAt: r.TakenAt, Offset: r.UTCOffset}}
+		Look: domain.Look{Width: r.Width, Height: r.Height, Seconds: r.Seconds, TakenAt: r.TakenAt, Offset: r.UTCOffset}}
 	if r.AddedBy != "" {
 		p.AddedBy = &domain.Person{ID: r.AddedBy, Name: r.ByName, Picture: r.ByPicture, AvatarID: r.ByAvatarID}
 	}
@@ -49,7 +50,7 @@ func (r photoRow) domain() domain.Photo {
 
 func (s *Store) AddPhoto(ctx context.Context, by, space string, p domain.Photo) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		row := photoRow{ID: p.ID, SpaceID: space, AddedBy: by, Type: p.Type, Size: p.Size, Width: p.Width, Height: p.Height,
+		row := photoRow{ID: p.ID, SpaceID: space, AddedBy: by, Type: p.Type, Size: p.Size, Width: p.Width, Height: p.Height, Seconds: p.Seconds,
 			TakenAt: p.TakenAt, UTCOffset: p.Offset, Hash: p.Hash, CreatedAt: stamp(p.CreatedAt)}
 		if p.Place != nil {
 			row.Lat, row.Lon = &p.Place.Lat, &p.Place.Lon

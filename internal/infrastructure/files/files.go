@@ -78,6 +78,9 @@ func (d Dir) open(name string) (io.ReadSeekCloser, error) {
 }
 
 func (d Dir) SaveThumb(_ context.Context, id string, jpeg []byte) error {
+	if err := os.MkdirAll(string(d), 0o700); err != nil { // a video's comes before it
+		return err
+	}
 	return os.WriteFile(d.path(thumb(id)), jpeg, 0o600)
 }
 

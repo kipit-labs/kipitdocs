@@ -21,10 +21,16 @@ type Service struct {
 	clock  domain.Clock
 	// looking has one photo looked at at a time: each takes its pixels in memory.
 	looking sync.Mutex
+	// coming are the videos a piece of is being written.
+	coming sync.Map
+	// settling has one Settle at a time: a second would take what the first moved for deleted.
+	settling sync.Mutex
+	// whole says a video is, for Run.
+	whole chan struct{}
 }
 
 func NewService(repo domain.PhotoRepository, files domain.FileStore, reader domain.PhotoReader, clock domain.Clock) *Service {
-	return &Service{repo: repo, files: files, reader: reader, clock: clock}
+	return &Service{repo: repo, files: files, reader: reader, clock: clock, whole: make(chan struct{}, 1)}
 }
 
 // Add keeps the photo r streams as one me adds to the space; one it has already is that one.

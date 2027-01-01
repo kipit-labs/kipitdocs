@@ -31,6 +31,11 @@ const (
 	worldLike        = "PUT /api/world/v1/spaces/{kipitid}/photos/{id}/like"
 	worldUnlike      = "DELETE /api/world/v1/spaces/{kipitid}/photos/{id}/like"
 	worldDeletePhoto = "DELETE /api/world/v1/spaces/{kipitid}/photos/{id}"
+
+	worldStartVideo = "POST /api/world/v1/spaces/{kipitid}/videos"
+	worldVideoPiece = "PATCH /api/world/v1/spaces/{kipitid}/videos/{id}"
+	worldVideoThumb = "PUT /api/world/v1/spaces/{kipitid}/videos/{id}/thumb"
+	worldDropVideo  = "DELETE /api/world/v1/spaces/{kipitid}/videos/{id}"
 )
 
 func (a *API) mountWorld(mux *http.ServeMux, s Services) {
@@ -55,6 +60,7 @@ func (a *API) mountWorld(mux *http.ServeMux, s Services) {
 		a.reply(w, http.StatusOK, p, err)
 	}))
 	a.mountWorldPhotos(mux, s)
+	a.mountWorldVideos(mux, s)
 }
 
 // takeFile readies r's body to be a document's file, in the time and the size one may take. Deferred, what it returns

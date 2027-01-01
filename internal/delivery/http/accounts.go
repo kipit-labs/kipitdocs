@@ -24,6 +24,7 @@ var publicRoutes = []string{
 	worldApp,
 	// kipitid's pass is the credential (asPerson).
 	worldPapers, worldAdd, worldPaper,
+	worldStartVideo, worldVideoPiece, worldVideoThumb, worldDropVideo,
 	worldPhotos, worldAddPhoto, worldPaperPhoto, worldPhoto, worldThumb, worldLike, worldUnlike, worldDeletePhoto,
 }
 

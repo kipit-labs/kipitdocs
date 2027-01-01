@@ -24,6 +24,8 @@ const (
 	answerTime = 15 * time.Second
 	moveTime   = 10 * time.Minute
 	removeTime = time.Minute
+	// settleTime is moveTime for a video, 2 GB.
+	settleTime = 3 * time.Hour
 	// readingName starts the names of the copies made for reading. No id is like it.
 	readingName = "reading-"
 )

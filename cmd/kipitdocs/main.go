@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the image has none: a video's time is told in the trip's zone
 
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/accounts/accountshttp"
@@ -128,6 +129,8 @@ type wired struct {
 	sync func(context.Context) error
 	// sweep removes the files of the documents gone now, rather than within a minute.
 	sweep func(context.Context) error
+	// settle moves the videos come to where files are kept now, rather than soon.
+	settle func(context.Context) error
 	// read reads the documents waiting, rather than beside.
 	read func(context.Context) error
 }
@@ -264,10 +267,12 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, reader domai
 		log.Info("documents' files in S3", "endpoint", s.Endpoint, "bucket", s.Bucket)
 	}
 	docs := documents.NewService(st, store, reader, domain.SystemClock{})
+	pics := photos.NewService(st, store, ocr.Photos{}, domain.SystemClock{})
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
-		Documents: docs, Photos: photos.NewService(st, store, ocr.Photos{}, domain.SystemClock{}), Spaces: spaces.NewService(st, domain.SystemClock{}), MCP: mcp.Handler(docs, cfg.Version, log)}
+		Documents: docs, Photos: pics, Spaces: spaces.NewService(st, domain.SystemClock{}), MCP: mcp.Handler(docs, cfg.Version, log)}
 	go docs.Run(ctx, log)
-	app := wired{wait: acc.Wait, sweep: docs.Sweep, read: func(ctx context.Context) error { return docs.ReadWaiting(ctx, log) }}
+	go pics.Run(ctx, log)
+	app := wired{wait: acc.Wait, sweep: docs.Sweep, settle: pics.Settle, read: func(ctx context.Context) error { return docs.ReadWaiting(ctx, log) }}
 	if puller != nil {
 		// A sync, then the links kipitid didn't take yet: they need kipitid's people here first.
 		app.sync = func(ctx context.Context) error {
