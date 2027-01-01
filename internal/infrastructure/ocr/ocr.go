@@ -102,14 +102,18 @@ func readPages(ctx context.Context, path string) (string, int, error) {
 	return strings.TrimSpace(strings.Join(pages, "\n\n")), len(pages), nil
 }
 
-// readPicture reads the picture img. The first way is for a page, evenly lit or not; what it can't make out, such as a
-// receipt on a dark table, is read the second way too, and the surest of both kept.
+// fullPage is how many letters and digits a page read well has, from which it isn't read a second time.
+const fullPage = 1500
+
+// readPicture reads the picture img. The first way is for a page, evenly lit or not. It can't make out a receipt on a
+// dark table, and may leave out a receipt's column of prices without a doubt on the rest: what isn't a full page is read
+// the second way too, and the surest of both kept.
 func readPicture(ctx context.Context, img []byte) (string, error) {
 	first, err := tesseract(ctx, img, "3", "2") // the page's layout, a threshold for each part of it
 	if err != nil {
 		return "", err
 	}
-	if first.sure >= 100 && first.unsure*4 < first.sure {
+	if first.sure >= fullPage && first.unsure*4 < first.sure {
 		return first.text, nil
 	}
 	second, err := tesseract(ctx, img, "6", "0") // one block of lines, one threshold for all

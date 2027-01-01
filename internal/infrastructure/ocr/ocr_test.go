@@ -43,6 +43,8 @@ func TestReadPictures(t *testing.T) {
 		// A page photographed askew, in a shadow; then a receipt on a dark table: each is read by one of the two ways alone.
 		"letter.jpg":  {"14 novembre 2026", "relevé", "196,78", "Hélène", "déménagement"},
 		"receipt.jpg": {"JAMBON BLANC", "TOTAL TTC", "99,54", "CARTE BANCAIRE"},
+		// A receipt the first way reads well but for its prices, which it leaves out.
+		"prices.jpg": {"MARCHE DES CIMES", "TOMME 300G", "17,95", "12/06/2027"},
 		// The letter with the phone held sideways.
 		"sideways.jpg": {"14 novembre 2026", "196,78"},
 	} {
