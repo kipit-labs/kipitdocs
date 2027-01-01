@@ -21,7 +21,7 @@ func (w *world) with(token string) *client {
 }
 
 func (w *world) pass(subject string, write bool) *client {
-	return w.with(w.k.PassFrom("kipitogether", subject, write))
+	return w.with(w.k.PassFrom("kipitrip", subject, write))
 }
 
 // tripThere is a friends world with a trip Ana made in another app, Bo in it to see.
@@ -108,16 +108,16 @@ func TestJourneyWorldRefuses(t *testing.T) {
 		want(t, what+", add", c.do("POST", path, "%PDF-1.7\nc", nil), status, code)
 	}
 	each("not in it", w.pass("sub-cy", true), http.StatusNotFound, "not_found")
-	pass := w.k.PassFrom("kipitogether", "sub-ana", true)
+	pass := w.k.PassFrom("kipitrip", "sub-ana", true)
 	want(t, "a pass elsewhere", w.with(pass).do("GET", "/api/documents", nil, nil), http.StatusUnauthorized, "signed_out")
 	each("a session", ana, http.StatusUnauthorized, "signed_out")
 	each("no pass", w.app.client(t), http.StatusUnauthorized, "signed_out")
 	each("a forged one", w.with(pass[:len(pass)-8]+"AAAAAAAA"), http.StatusUnauthorized, "signed_out")
 	each("nobody", w.pass("sub-nobody", true), http.StatusUnauthorized, "signed_out")
 	other := clienttest.NewKipitid(t, "kipitdocs", oidcSecret)
-	each("another kipitid's", w.with(other.PassFrom("kipitogether", "sub-ana", true)), http.StatusUnauthorized, "signed_out")
+	each("another kipitid's", w.with(other.PassFrom("kipitrip", "sub-ana", true)), http.StatusUnauthorized, "signed_out")
 	w.k.ClientID = "kipitspend"
-	forSpend := w.k.PassFrom("kipitogether", "sub-ana", true)
+	forSpend := w.k.PassFrom("kipitrip", "sub-ana", true)
 	w.k.ClientID = "kipitdocs"
 	each("for another app", w.with(forSpend), http.StatusUnauthorized, "signed_out")
 
